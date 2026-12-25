@@ -70,7 +70,8 @@ Chrome. No network, no build step, no library.
 - `game/src/stormWall.js` — the advancing storm curtain deadline
 - `game/src/rivalSled.js` — Vessa racing the beacon line
 - `game/src/etchedChart.js` — the map that matches the world
-- `game/src/renderWorld.js` — dawn/day/dusk/storm phases, ranges, beacon columns, scene composition
+- `game/src/world3d.js` — true-3D WebGL world: terrain heightfield, raised plateau + strata cliff, sunken ford, ridge, causeway + lantern ladder, beacon towers, hero/Vessa sleds, storm wall, dawn sun + fog
+- `game/src/renderWorld.js` — scene entry: WebGL world first, 2D painterly renderer as fallback
 - `game/src/hud.js` — four blocks: task banner, round minimap, priced fork panel, bottom state/scale strip
 - `game/src/minimap.js` — round etched-glass minimap: districts, tide, storm arc, Vessa, runner
 - `game/src/main.js` — state, input, game loop
