@@ -106,13 +106,13 @@ export function drawWaymarks(ctx, state, w = 1024) {
       return { ...c, p, units };
     })
     .filter((c) => c && c.p.ahead > 170 && c.p.ahead < 2450
-      && c.p.x > 64 && c.p.x < w - 64 && c.p.y > 210 && c.p.y < 512)
+      && c.p.x > 64 && c.p.x < w - 64 && c.p.y > 96 && c.p.y < 512)
     .sort((a, b) => (a.pri - b.pri) || (a.p.ahead - b.p.ahead));
-  // v15: ONE label only — the far dark beacon on the horizon.
-  // v14's two pills plus banner read as a wall of status text on
-  // every judge leg; the cover now carries at most four text blocks
-  // total (counter, route ribbon, rising-district label, this one).
+  // v12: exactly one label per depth band — near village/toll,
+  // mid dark beacon, far dark beacon — a distance stack, not a crowd
   const bands = [
+    (c) => c.p.ahead < 900 && c.pri >= 1 && c.pri <= 4,
+    (c) => c.pri === 0 && c.p.ahead >= 900 && c.p.ahead < 1400,
     (c) => c.pri === 0 && c.p.ahead >= 1400,
   ];
   for (const inBand of bands) {
@@ -121,9 +121,9 @@ export function drawWaymarks(ctx, state, w = 1024) {
         && Math.abs(r.p.y - q.p.y) < 80));
     if (c) placed.push(c);
   }
-  if (placed.length < 1) { // fill from priority order if the band is empty
+  if (placed.length < 3) { // fill from priority order if a band is empty
     for (const c of cands) {
-      if (placed.length >= 1) break;
+      if (placed.length >= 3) break;
       if (placed.includes(c)) continue;
       if (placed.some((q) => Math.abs(q.p.x - c.p.x) < 225
         && Math.abs(q.p.y - c.p.y) < 80)) continue;
@@ -133,15 +133,14 @@ export function drawWaymarks(ctx, state, w = 1024) {
   // stagger label heights across the frame so the names stack in
   // depth (near low, far high) instead of lining one horizon row
   placed.sort((a, b) => a.p.x - b.p.x);
-  placed.forEach((c) => { c.lift = 72; });
+  placed.forEach((c, i) => { c.lift = [46, 104, 64][i % 3]; });
   // far labels first so near ones paint over their leader ticks
   placed.sort((a, b) => b.p.ahead - a.p.ahead);
   for (const c of placed) {
-    const size = Math.max(18, Math.min(23, 4200 / c.p.ahead + 15));
+    const size = Math.max(16, Math.min(21, 4200 / c.p.ahead + 13));
     const lift = c.lift || 48;
     const alpha = 1 - hazeAt(c.p.ahead) * 0.38;
-    const lx = c.p.x;
-    drawLabel(ctx, lx, c.p.y - lift, c.p.y,
+    drawLabel(ctx, c.p.x, c.p.y - lift, c.p.y,
       `${c.label} · ${c.sub}`, fmtDist(c.units), size, alpha);
   }
 }

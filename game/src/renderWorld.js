@@ -235,9 +235,54 @@ function drawCauseway(ctx, state, w, h, t) {
     ctx.stroke();
   }
   ctx.restore();
-  // edge posts with pennants, shrinking into the distance
-  for (let i = 0; i < 7; i++) {
-    const v = Math.pow(i / 6, 1.45);
+  // v16 opened road: the crust the sled has already broken stays
+  // broken — a glowing channel split down the deck centre, tilted
+  // salt slabs heaved up along both edges, shrinking to the
+  // vanishing point. Permanent consequence of travel, in-world:
+  // the road behind/through is visibly OPEN where you have passed.
+  {
+    const cx0 = (bl + br) / 2, cw0 = (br - bl) * 0.38;
+    const grad = ctx.createLinearGradient(0, by, 0, vy);
+    grad.addColorStop(0, 'rgba(24,102,120,0.97)');
+    grad.addColorStop(0.55, 'rgba(38,128,128,0.92)');
+    grad.addColorStop(1, 'rgba(255,184,77,0.75)');
+    ctx.save(); ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(cx0 - cw0, by); ctx.lineTo(cx0 + cw0, by);
+    ctx.lineTo(vx + 7, vy); ctx.lineTo(vx - 7, vy);
+    ctx.closePath(); ctx.fill();
+    // bright centre seam of open water catching the light
+    ctx.strokeStyle = 'rgba(255,217,138,0.65)'; ctx.lineCap = 'round';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(cx0, by); ctx.lineTo(vx, vy); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,248,226,0.95)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(cx0 - cw0, by); ctx.lineTo(vx - 7, vy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx0 + cw0, by); ctx.lineTo(vx + 7, vy); ctx.stroke();
+    ctx.restore();
+    // heaved salt slabs along both channel edges, near to far
+    for (let i = 0; i < 11; i++) {
+      const v = Math.pow(i / 10, 1.5);
+      const y = by + (vy - by) * v;
+      const sc = 1 - v * 0.9;
+      const lx = cx0 - cw0 + (vx - 7 - (cx0 - cw0)) * v;
+      const rx = cx0 + cw0 + (vx + 7 - (cx0 + cw0)) * v;
+      for (const [ex, dir] of [[lx, -1], [rx, 1]]) {
+        const sw = 74 * sc, sh = 30 * sc;
+        shape(ctx, [[ex, y], [ex + dir * sw, y - sh * 0.35],
+          [ex + dir * sw * 0.72, y - sh], [ex + dir * sw * 0.18, y - sh * 0.8]],
+          ['#f4ecd8', '#e3d3a8', '#cbb27a'], 20261231 + i * 2 + (dir > 0 ? 1 : 0), 10, 0);
+        ctx.save(); ctx.strokeStyle = 'rgba(96,66,34,0.7)';
+        ctx.lineWidth = Math.max(1, 3 * sc);
+        ctx.beginPath(); ctx.moveTo(ex, y);
+        ctx.lineTo(ex + dir * sw * 0.72, y - sh); ctx.stroke(); ctx.restore();
+      }
+    }
+  }
+  // edge posts with pennants, shrinking into the distance; the five
+  // nearest carry LIT amber lanterns, the four beyond stay dark —
+  // 5/9 beacons held, read off the road itself, no panel needed
+  for (let i = 0; i < 9; i++) {
+    const v = Math.pow(i / 8, 1.45);
     const y = (h - 60) + (vy + 8 - (h - 60)) * v;
     const lx = bl - 14 + (vx - 34 - (bl - 14)) * v;
     const rx = br + 14 + (vx + 34 - (br + 14)) * v;
@@ -247,6 +292,19 @@ function drawCauseway(ctx, state, w, h, t) {
       const fl = ph * 0.55;
       shape(ctx, [[x, y - ph], [x - fl, y - ph + ph * 0.10 + Math.sin(t * 7 + i) * 2],
         [x, y - ph + ph * 0.24]], [i % 2 ? '#b8442e' : '#e8b44d'], 20261228 + i, 8, 0);
+      // lantern globe under the pennant: lit amber on the opened
+      // stretch (nearest five), cold dark glass beyond it
+      const lr = Math.max(2.6, 15 * (1 - v * 0.85));
+      if (i < 5) {
+        const halo = ctx.createRadialGradient(x, y - ph * 0.62, 0, x, y - ph * 0.62, lr * 3.2);
+        halo.addColorStop(0, 'rgba(255,201,102,0.55)');
+        halo.addColorStop(1, 'rgba(255,201,102,0)');
+        ctx.save(); ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(x, y - ph * 0.62, lr * 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        blob(ctx, x, y - ph * 0.62, lr, lr * 1.15, ['#ffd98a', '#ffb84d'], 20261240 + i, 12, 0);
+      } else {
+        blob(ctx, x, y - ph * 0.62, lr, lr * 1.15, ['#4a5560', '#39424c'], 20261240 + i, 12, 0);
+      }
     }
   }
 }
@@ -312,117 +370,6 @@ function drawVessaAhead(ctx, state, w, h, t) {
   stroke(ctx, px, vy - s * 0.55, s * 0.78, -Math.PI / 2, 3, '#5d4326', rnd, 1);
   shape(ctx, [[px, py], [px - 44, py + 7 + Math.sin(t * 8) * 2.5], [px, py + 17]],
     ['#b8442e', '#9a3826'], 20261230, 10, 0);
-}
-
-
-// v14 living density: salt cranes wading the Glintwater shallows —
-// tall white birds on stilt legs, heads dipping, one taking off.
-// The flat is inhabited at every depth, not a sparse backdrop.
-function drawSaltCranes(ctx, state, w, h, t) {
-  const rnd = seeded(20261231);
-  const flock = [
-    [0.725, 0.745, 62], [0.800, 0.780, 74], [0.875, 0.735, 54],
-    [0.925, 0.790, 80], [0.170, 0.680, 42], [0.235, 0.715, 50],
-  ];
-  for (let i = 0; i < flock.length; i++) {
-    const [fx, fy, s] = flock[i];
-    const x = w * fx + Math.sin(t * 0.7 + i * 2.1) * 4, y = h * fy;
-    const dip = Math.sin(t * 1.6 + i * 1.7) > 0.35;
-    ctx.save(); ctx.lineCap = 'round';
-    // stilt legs in the shallows + ripple rings
-    ctx.strokeStyle = 'rgba(70,52,34,0.9)'; ctx.lineWidth = Math.max(1.4, s * 0.045);
-    for (const off of [-0.10, 0.12]) {
-      ctx.beginPath(); ctx.moveTo(x + off * s, y - s * 0.42);
-      ctx.lineTo(x + off * s * 1.5, y); ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(240,250,248,0.55)'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.ellipse(x, y + 2, s * 0.42, s * 0.09, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-    // body, folded wing, tail feathers
-    blob(ctx, x, y - s * 0.52, s * 0.36, s * 0.22, ['#fbf6e8', '#e3d3a8'], 31000 + i * 7, 18, -0.12);
-    blob(ctx, x - s * 0.06, y - s * 0.58, s * 0.26, s * 0.15, ['#9a8a6c', '#7d6f54'], 31020 + i * 7, 14, -0.2);
-    shape(ctx, [[x - s*0.30, y - s*0.58], [x - s*0.58, y - s*0.72], [x - s*0.34, y - s*0.44]],
-      ['#8a7a5c'], 31040 + i, 8, 0);
-    // S-neck: up and alert, or dipped to feed
-    const hx = dip ? x + s * 0.52 : x + s * 0.40;
-    const hy = dip ? y - s * 0.10 : y - s * 1.02;
-    ctx.save(); ctx.strokeStyle = '#f4ecd8'; ctx.lineWidth = Math.max(2.4, s * 0.11); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x + s * 0.26, y - s * 0.58);
-    ctx.quadraticCurveTo(x + s * 0.48, y - s * 0.78, hx, hy); ctx.stroke();
-    ctx.strokeStyle = '#3d2c16'; ctx.lineWidth = Math.max(1.4, s * 0.04);
-    ctx.beginPath(); ctx.moveTo(hx, hy);
-    ctx.lineTo(hx + s * 0.30, hy + (dip ? s * 0.16 : s * 0.03)); ctx.stroke(); ctx.restore();
-    blob(ctx, hx, hy, s * 0.09, s * 0.09, ['#f4ecd8'], 31060 + i, 8, 0);
-    blob(ctx, hx + s * 0.02, hy - s * 0.07, s * 0.045, s * 0.045, ['#b8442e'], 31080 + i, 6, 0);
-  }
-  // one crane taking off over the channel, wings beating
-  const tx = w * 0.685, ty = h * 0.375 + Math.sin(t * 2.2) * 5, ts = 66;
-  const flap = Math.sin(t * 7) * 0.55;
-  for (const side of [-1, 1]) {
-    shape(ctx, [[tx, ty], [tx + side * ts * 1.15, ty - ts * (0.35 + flap * 0.5)],
-      [tx + side * ts * 0.35, ty + ts * 0.16]], ['#f4ecd8', '#d9c9a4'], 31100 + side, 14, 0);
-  }
-  blob(ctx, tx, ty, ts * 0.36, ts * 0.15, ['#f4ecd8'], 31110, 14, 0);
-  ctx.save(); ctx.strokeStyle = '#f4ecd8'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(tx + ts * 0.3, ty - 2);
-  ctx.quadraticCurveTo(tx + ts * 0.55, ty - ts * 0.2, tx + ts * 0.72, ty - ts * 0.08); ctx.stroke();
-  ctx.strokeStyle = 'rgba(70,52,34,0.9)'; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.moveTo(tx - ts * 0.2, ty + 4); ctx.lineTo(tx - ts * 0.62, ty + ts * 0.22); ctx.stroke();
-  ctx.restore();
-}
-
-// v14 causeway walkers: villagers hauling salt sacks up the deck
-// toward the rising district, a goat cart among them — the road
-// the hero races on is a road other people use, at three depths.
-function drawCausewayWalkers(ctx, state, w, h, t) {
-  if (!state.forkNear) return;
-  const walkers = [
-    [0.500, 0.575, 40, '#31556e'], [0.540, 0.615, 50, '#743126'],
-    [0.468, 0.665, 62, '#4a5a34'], [0.448, 0.745, 76, '#7a6a2e'],
-  ];
-  walkers.forEach(([fx, fy, s, coat], i) => {
-    const bob = Math.abs(Math.sin(t * 5 + i * 1.9)) * s * 0.05;
-    const x = w * fx, y = h * fy - bob;
-    ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = '#3d2c16';
-    ctx.beginPath(); ctx.ellipse(x + s * 0.2, h * fy + 3, s * 0.5, s * 0.08, 0, 0, Math.PI * 2);
-    ctx.fill(); ctx.restore();
-    const swing = Math.sin(t * 5 + i * 1.9) * 0.5;
-    ctx.save(); ctx.strokeStyle = '#3d2c16'; ctx.lineWidth = Math.max(2, s * 0.10); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x, y - s * 0.42); ctx.lineTo(x + swing * s * 0.3, y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x, y - s * 0.42); ctx.lineTo(x - swing * s * 0.3, y); ctx.stroke();
-    ctx.restore();
-    blob(ctx, x, y - s * 0.62, s * 0.22, s * 0.30, [coat], 31200 + i * 11, 14, 0.08);
-    blob(ctx, x + s * 0.03, y - s * 1.0, s * 0.14, s * 0.15, ['#c98d64'], 31220 + i * 11, 10, 0);
-    shape(ctx, [[x - s*0.24, y - s*1.10], [x + s*0.28, y - s*1.12], [x + s*0.24, y - s*1.04], [x - s*0.20, y - s*1.03]],
-      ['#e8d9b0'], 31240 + i, 8, 0); // salt hat, same as the hero's
-    if (i % 2 === 0) // salt sack on the shoulder
-      blob(ctx, x - s * 0.26, y - s * 0.78, s * 0.20, s * 0.24, ['#e8dcc0', '#d9c28c'], 31260 + i, 12, 0.3);
-  });
-  // goat cart mid-deck: two goats, sacks, driver walking beside
-  const gx = w * 0.585, gy = h * 0.795, gs = 78;
-  ctx.save(); ctx.strokeStyle = '#5d4326'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(gx - gs * 0.32, gy - gs * 0.16, gs * 0.17, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(gx + gs * 0.30, gy - gs * 0.16, gs * 0.17, 0, Math.PI * 2); ctx.stroke();
-  ctx.restore();
-  shape(ctx, [[gx - gs*0.52, gy - gs*0.30], [gx + gs*0.52, gy - gs*0.34],
-    [gx + gs*0.44, gy - gs*0.62], [gx - gs*0.44, gy - gs*0.60]],
-    ['#8a653c', '#75522f'], 31300, 24, 0);
-  for (let i = 0; i < 3; i++)
-    blob(ctx, gx - gs * 0.28 + i * gs * 0.28, gy - gs * 0.66, gs * 0.17, gs * 0.15,
-      ['#e8dcc0', '#d9c28c'], 31310 + i * 7, 12, 0.2);
-  for (const off of [0.78, 1.18]) {
-    const x = gx + gs * off, y = gy - Math.abs(Math.sin(t * 6 + off * 9)) * 3;
-    blob(ctx, x, y - gs * 0.34, gs * 0.26, gs * 0.17, ['#e8e0cc', '#cfc0a0'], 31330 + off * 10, 14, 0);
-    blob(ctx, x + gs * 0.30, y - gs * 0.50, gs * 0.11, gs * 0.12, ['#e8e0cc'], 31340 + off * 10, 10, 0);
-    ctx.save(); ctx.strokeStyle = '#8a7a5c'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x + gs * 0.32, y - gs * 0.58);
-    ctx.quadraticCurveTo(x + gs * 0.22, y - gs * 0.74, x + gs * 0.10, y - gs * 0.72); ctx.stroke();
-    ctx.strokeStyle = '#6e5c40'; ctx.lineWidth = 3;
-    for (const lx of [-0.16, 0.16]) {
-      ctx.beginPath(); ctx.moveTo(x + gs * lx, y - gs * 0.22); ctx.lineTo(x + gs * lx, y); ctx.stroke();
-    }
-    ctx.restore();
-  }
 }
 
 export function renderWorld(ctx, state, w = 1024, h = 640) {
@@ -623,8 +570,6 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
     if (P.tint !== 'rgba(0,0,0,0)') { ctx.fillStyle = P.tint; ctx.fillRect(0, 0, w, h); } }
   // v11 horizon pull: distance-labelled landmarks + weather boards
   // standing in the pan, crisp over the storm wash
-  drawSaltCranes(ctx, state, w, h, t);
-  drawCausewayWalkers(ctx, state, w, h, t);
   drawVessaAhead(ctx, state, w, h, t);
   drawWaymarks(ctx, state, w);
   gulls(ctx, w * 0.62, 118, 11, t, 424);

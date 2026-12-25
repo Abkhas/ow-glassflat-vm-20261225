@@ -84,7 +84,7 @@ function applyShot(n) {
     state.glintBeacon = 6;
     state.phase = 'dawn'; state.tideLevel = 0.55; state.spray = false;
     state.foreCliff = 'climb';
-    state.heroX = 262; state.heroY = 630; state.heroScale = 274;
+    state.heroX = 228; state.heroY = 620; state.heroScale = 210;
     state.trail = [{x:820,y:420},{x:930,y:640},{x:1010,y:880},{x:1080,y:1080},{x:1120,y:1240}];
   } else if (n === '2') {
     // CHART: six districts raised green with heights, three sunken
@@ -115,7 +115,7 @@ function applyShot(n) {
     state.storm.clock = 312; state.stormClose = 0.34;
     state.glintBeacon = 6;
     state.foreCliff = null;
-    state.heroX = 688; state.heroY = 612; state.heroScale = 216;
+    state.heroX = 688; state.heroY = 606; state.heroScale = 188;
     state.trail = [{x:860,y:980},{x:960,y:1220},{x:1060,y:1480},{x:1140,y:1760}];
   } else if (n === '4') {
     // END STATE: wall passed, grade over a flat permanently changed
