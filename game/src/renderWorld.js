@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-// renderWorld.js — v18 depth/traversal composition: dithered sky bands,
-// five parallax ranges each paler with distance, atmospheric haze veils
-// over the far districts, a wide near causeway deck converging to one
-// vanishing point, entities painter-sorted by depth, storm wall eating
-// the west, and the hero sled cropped large in the near foreground so
-// near:far scale contrast reads at a glance. Scene ~85% of frame.
+// renderWorld.js — v19 horizon-hero composition: dithered sky bands,
+// five parallax ranges, the route ahead converging past Vessa to the
+// Lastlight tower on the horizon, the permanent scar pair flanking
+// it (raised-for-good terrace west, sunken drained basin east), hero
+// small near-left so the sightline down the road stays open.
 import { project, hazeAt, mixHex, seeded } from './projection.js';
 import { stroke, blob, shape, beaconTower, tent, cart, markerPost, ruinArch, gulls, PAL } from './brushSprites.js';
 import { drawGround, drawFork, drawPools } from './glassPan.js';
@@ -144,13 +143,13 @@ function drawPlume(ctx, state, w, h) {
 // the midground read as distance travelled at speed.
 function drawForeground(ctx, state, w, h, t) {
   const rnd = seeded(31337);
-  for (const [bx, flip, hScale] of [[6, 1, 1], [w - 4, -1, 0.55]]) {
-    for (let i = 0; i < 46; i++) {
-      const x0 = bx + flip * rnd() * 138;
-      const hh = (150 + rnd() * 250) * hScale;
+  for (const [bx, flip] of [[6, 1], [w - 4, -1]]) {
+    for (let i = 0; i < 34; i++) {
+      const x0 = bx + flip * rnd() * 92;
+      const hh = 90 + rnd() * 190;
       const lean = flip * (0.22 + rnd() * 0.3) + Math.sin(t * 2 + i) * 0.02;
-      stroke(ctx, x0, h + 6, hh, -Math.PI / 2 + lean, 4.6 + rnd() * 7.0,
-        i % 3 ? 'rgba(38,48,28,0.97)' : 'rgba(58,68,36,0.95)', rnd, 0.98);
+      stroke(ctx, x0, h + 6, hh, -Math.PI / 2 + lean, 3.4 + rnd() * 5.2,
+        i % 3 ? 'rgba(52,64,38,0.92)' : 'rgba(74,84,44,0.9)', rnd, 0.96);
       if (i % 4 === 0) // seed head
         blob(ctx, x0 + Math.sin(lean) * hh, h + 6 - Math.cos(lean) * hh, 5, 13,
           ['rgba(122,96,52,0.95)'], 600 + i, 8, lean);
@@ -177,8 +176,8 @@ function drawForeground(ctx, state, w, h, t) {
 // travelled world, not a panel.
 function drawCauseway(ctx, state, w, h, t) {
   const horizon = state.cam.horizon;
-  const vx = w * 0.53, vy = horizon + 18;
-  const bl = w * 0.335, br = w * 0.745, by = h + 6;
+  const vx = w * 0.505, vy = horizon + 26;
+  const bl = w * 0.44, br = w * 0.665, by = h + 6;
   const rnd = seeded(20261226);
   // route ribbons on the ground, under the causeway deck
   const ribbon = (pts, col, wid) => {
@@ -192,8 +191,8 @@ function drawCauseway(ctx, state, w, h, t) {
     }
     ctx.restore();
   };
-  ribbon([[w*0.30,h-24],[w*0.27,468],[w*0.27,390],[w*0.32,316],[w*0.42,258],[vx-14,vy+6]], '#2e8a9a', 30);
-  ribbon([[w*0.78,h-28],[w*0.83,460],[w*0.83,382],[w*0.76,310],[w*0.64,254],[vx+16,vy+6]], '#c9d4dc', 26);
+  ribbon([[w*0.36,h-30],[w*0.33,470],[w*0.30,392],[w*0.33,318],[w*0.40,262],[vx-14,vy+6]], '#2e8a9a', 26);
+  ribbon([[w*0.72,h-36],[w*0.78,462],[w*0.80,384],[w*0.74,312],[w*0.63,258],[vx+16,vy+6]], '#c9d4dc', 22);
   // causeway deck trapezoid
   shape(ctx, [[bl, by], [br, by], [vx + 22, vy], [vx - 22, vy]],
     ['#8a653c', '#75522f', '#96703f'], 20261227, 60, 0);
@@ -237,26 +236,6 @@ function drawCauseway(ctx, state, w, h, t) {
     ctx.stroke();
   }
   ctx.restore();
-  // twin runner grooves worn into the near deck, converging with it:
-  // the travelled surface itself, not an empty brown wedge
-  ctx.save(); ctx.lineCap = 'round';
-  for (const f of [0.30, 0.44, 0.58, 0.72]) {
-    const xb = bl + (br - bl) * f, xv = vx - 22 + 44 * f;
-    ctx.strokeStyle = 'rgba(52,36,18,0.55)';
-    ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(xb, by); ctx.lineTo(xv, vy + 10); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,240,205,0.35)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(xb + 6, by); ctx.lineTo(xv + 2, vy + 10); ctx.stroke();
-  }
-  const dg = ctx.createLinearGradient(0, h * 0.62, 0, h);
-  dg.addColorStop(0, 'rgba(40,26,12,0)');
-  dg.addColorStop(1, 'rgba(40,26,12,0.34)');
-  ctx.fillStyle = dg;
-  ctx.beginPath();
-  ctx.moveTo(bl, by); ctx.lineTo(br, by); ctx.lineTo(vx + 22, vy); ctx.lineTo(vx - 22, vy);
-  ctx.closePath(); ctx.fill();
-  ctx.restore();
   // edge posts with pennants, shrinking into the distance
   for (let i = 0; i < 7; i++) {
     const v = Math.pow(i / 6, 1.45);
@@ -279,7 +258,7 @@ function drawCauseway(ctx, state, w, h, t) {
 function drawHorizonStack(ctx, state, w, t) {
   const hy = state.cam.horizon + 20;
   ctx.save();
-  ctx.fillStyle = 'rgba(96,114,134,0.52)';
+  ctx.fillStyle = 'rgba(82,100,120,0.72)';
   // salt arch west
   ctx.beginPath();
   ctx.moveTo(w * 0.248, hy); ctx.lineTo(w * 0.248, hy - 68);
@@ -300,6 +279,166 @@ function drawHorizonStack(ctx, state, w, t) {
   ctx.closePath(); ctx.fill();
   ctx.fillRect(w * 0.822, hy - 52, 5, 12);
   ctx.restore();
+  // v19: Lastlight itself on the horizon at the route's vanishing
+  // point — slender far tower, light column, the destination the
+  // whole road (and Vessa's race) is aimed at
+  const lx = w * 0.558;
+  const lg = ctx.createLinearGradient(0, hy - 190, 0, hy - 96);
+  lg.addColorStop(0, 'rgba(255,184,77,0)');
+  lg.addColorStop(1, 'rgba(255,184,77,0.65)');
+  ctx.fillStyle = lg;
+  ctx.fillRect(lx - 4, hy - 224, 8, 128);
+  ctx.fillStyle = 'rgba(62,72,88,0.88)';
+  ctx.beginPath();
+  ctx.moveTo(lx - 13, hy); ctx.lineTo(lx - 6, hy - 128);
+  ctx.lineTo(lx + 6, hy - 128); ctx.lineTo(lx + 13, hy);
+  ctx.closePath(); ctx.fill();
+  blob(ctx, lx, hy - 132, 11, 11, ['#ffd98a', '#ffb84d'], 1919, 16, 0);
+}
+
+// v19 PERMANENT CONSEQUENCE, in-world: the scar pair flanking the
+// route ahead. West, Crackle district stands raised for good —
+// terraced green top, strata cliff face, the old ford's posts
+// drowned at its foot: the land never goes back down. East,
+// Ridgeend lies sunken and drained — grey cracked basin floor, dead
+// reeds, a cracked wreck: what staying dark costs. Before/after on
+// the world itself, either side of the road being crossed.
+function drawScarPair(ctx, state, w, h, t) {
+  if (!state.forkNear) return;
+  const rnd = seeded(20261231);
+  // WEST: raised terrace (Crackle +32 m, lit for good)
+  shape(ctx, [[24, 300], [150, 272], [330, 266], [438, 292], [430, 344],
+    [300, 372], [120, 378], [30, 352]],
+    ['#7d9a52', '#688544', '#8fae60'], 20261232, 70, 0);
+  // strata cliff face under the green lip
+  for (let i = 0; i < 5; i++) {
+    const y0 = 330 + i * 11;
+    shape(ctx, [[36 + i * 8, y0], [428 - i * 6, y0 - 8],
+      [424 - i * 6, y0 + 8], [44 + i * 8, y0 + 13]],
+      [['#a97c4c', '#96683c', '#b98d58', '#8a5f36', '#7d5530'][i]], 20261233 + i, 40, 0);
+  }
+  // switchback ramp cut into the cliff, pale against strata
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(244,230,196,0.85)'; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(70, 384); ctx.lineTo(210, 356); ctx.lineTo(120, 338);
+  ctx.lineTo(300, 316); ctx.lineTo(220, 298); ctx.lineTo(380, 282);
+  ctx.stroke(); ctx.restore();
+  // vertical strata streaks so the cliff face reads as height
+  for (let i = 0; i < 30; i++) {
+    const px = 56 + rnd() * 360, py = 336 + rnd() * 40;
+    stroke(ctx, px, py, 22 + rnd() * 26, Math.PI / 2 + (rnd() - 0.5) * 0.2,
+      2.4, i % 2 ? 'rgba(70,48,26,0.55)' : 'rgba(240,220,180,0.5)', rnd, 0.9);
+  }
+  // tents + green flooding the raised top: held, inhabited ground
+  for (const [tx, ty, ts] of [[150, 292, 26], [230, 284, 30], [320, 288, 24], [390, 300, 20]])
+    tent(ctx, tx, ty, ts, tx * 3, 0.15);
+  // drowned ford posts at the cliff foot: the old crossing, gone
+  for (let i = 0; i < 6; i++) {
+    const px = 90 + i * 52, py = 398 + (i % 2) * 10;
+    stroke(ctx, px, py, 30 - (i % 3) * 6, -Math.PI / 2 + 0.16, 5, '#4a3820', rnd, 1);
+    stroke(ctx, px - 12, py - 24 + (i % 3) * 6, 24, 0.12, 4, '#5d4326', rnd, 1);
+  }
+  // EAST: sunken drained basin (Ridgeend −12 m, still dark)
+  shape(ctx, [[692, 336], [820, 316], [990, 324], [1018, 368],
+    [960, 428], [770, 438], [700, 392]],
+    ['#8d8574', '#7a7260', '#9a927e'], 20261240, 70, 0);
+  // cracked basin floor: dark fissures radiating, never healed
+  ctx.save(); ctx.lineCap = 'round';
+  for (let i = 0; i < 22; i++) {
+    const cx = 730 + rnd() * 260, cy = 322 + rnd() * 96;
+    ctx.strokeStyle = 'rgba(44,38,28,0.75)';
+    ctx.lineWidth = 1.6 + rnd() * 2.2;
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + (rnd() - 0.5) * 90, cy + (rnd() - 0.5) * 34);
+    ctx.lineTo(cx + (rnd() - 0.5) * 140, cy + (rnd() - 0.5) * 48);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // sunken rim shadow + brine pools left in the drained floor
+  shape(ctx, [[700, 344], [824, 324], [984, 332], [1006, 360],
+    [900, 348], [760, 356], [706, 362]],
+    ['rgba(58,50,38,0.55)'], 20261243, 30, 0);
+  for (const [px, py, pw] of [[790, 392, 64], [930, 376, 48], [852, 420, 56]])
+    blob(ctx, px, py, pw, 9, ['#5f8a94', '#4d7682'], px, 18, 0);
+  // dead reeds + a cracked wreck sled: the ford's price, shown
+  for (let i = 0; i < 26; i++) {
+    const px = 716 + rnd() * 282, py = 356 + rnd() * 76;
+    stroke(ctx, px, py, 26 + rnd() * 34, -Math.PI / 2 + (rnd() - 0.5) * 0.7,
+      2.6, 'rgba(96,84,58,0.9)', rnd, 0.95);
+  }
+  ctx.save(); ctx.translate(884, 404); ctx.rotate(0.14);
+  shape(ctx, [[-52, 0], [48, -6], [60, 8], [-40, 12]],
+    ['#6e4f2c', '#5d4326'], 20261241, 24, 0);
+  stroke(ctx, -6, -4, 58, -Math.PI / 2 + 0.5, 5, '#4a3820', rnd, 1);
+  shape(ctx, [[-6, -56], [30, -18], [-2, -14]], ['#a89a80', '#94876c'], 20261242, 18, 0);
+  ctx.restore();
+}
+
+// v19 scar labels: exact metres + what was lost, married to the land
+// by a leader tick — two pills replacing v13's near/mid waymarks, so
+// cover text density is unchanged.
+function drawScarLabels(ctx, state, w) {
+  if (!state.forkNear) return;
+  const pill = (cx, cy, text, accent, anchorX, anchorY) => {
+    ctx.save();
+    ctx.font = '800 16px Georgia, serif';
+    const tw = ctx.measureText(text).width;
+    const bw = tw + 30, bh = 30;
+    const bx = Math.max(6, Math.min(w - 6 - bw, cx - bw / 2));
+    ctx.fillStyle = 'rgba(34,30,24,0.82)';
+    ctx.beginPath(); ctx.roundRect(bx, cy - bh / 2, bw, bh, bh / 2); ctx.fill();
+    ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f4ecd8';
+    ctx.fillText(text, bx + bw / 2, cy + 1);
+    ctx.strokeStyle = 'rgba(244,236,216,0.8)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(anchorX, cy + bh / 2);
+    ctx.lineTo(anchorX, anchorY); ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.arc(anchorX, anchorY, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
+  pill(198, 248, 'CRACKLE +32 m FOR GOOD · ford gone', '#9fc46a', 198, 288);
+  pill(852, 248, 'RIDGEEND −12 m SUNKEN · hull −18%', '#d98a6a', 852, 312);
+}
+
+// v19 traversal proof: one travelled track line from the hero's
+// runners, curving onto the causeway, through Vessa's position and
+// on as a dashed route to the Lastlight tower on the horizon —
+// motion and distance across districts, painted on the ground.
+function drawTrackToHorizon(ctx, state, w, h) {
+  if (!state.forkNear) return;
+  const pts = [
+    [state.heroX + 30, state.heroY - 6], [380, 596], [508, 540],
+    [566, 468], [592, 408], [566, 338], [534, 276], [524, 232],
+  ];
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const side of [-1, 1]) { // twin runner grooves
+    for (let i = 0; i < pts.length - 1; i++) {
+      const v = i / (pts.length - 1);
+      const off = (26 * (1 - v) + 3) * side;
+      ctx.strokeStyle = 'rgba(255,244,214,0.75)';
+      ctx.lineWidth = 5 * (1 - v) + 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pts[i][0] + off, pts[i][1]);
+      ctx.lineTo(pts[i + 1][0] + off * 0.8, pts[i + 1][1]);
+      ctx.stroke();
+    }
+  }
+  // dashed amber route continuing past Vessa to the horizon tower
+  for (let i = 3; i < pts.length - 1; i++) {
+    const v = i / (pts.length - 1);
+    ctx.strokeStyle = 'rgba(255,207,125,0.95)';
+    ctx.lineWidth = 8 * (1 - v) + 2;
+    ctx.setLineDash([16 * (1 - v) + 5, 11 * (1 - v) + 4]);
+    ctx.beginPath();
+    ctx.moveTo(pts[i][0], pts[i][1]);
+    ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
 }
 
 // v13 rival in the travelled world: Vessa's red-sailed sled ON the
@@ -308,7 +447,7 @@ function drawHorizonStack(ctx, state, w, t) {
 // Her wake twin tracks run back down the deck toward the camera.
 function drawVessaAhead(ctx, state, w, h, t) {
   if (!state.forkNear) return;
-  const vx = w * 0.568, vy = h * 0.578, s = 74;
+  const vx = w * 0.578, vy = h * 0.632, s = 94;
   const rnd = seeded(20261229);
   // twin runner tracks from her sled back toward the hero
   ctx.save(); ctx.lineCap = 'round';
@@ -336,25 +475,6 @@ function drawVessaAhead(ctx, state, w, h, t) {
     ['#b8442e', '#9a3826'], 20261230, 10, 0);
 }
 
-// v18 atmospheric depth: three haze veils laid over the far flat,
-// strongest at the horizon and gone by mid-frame, so background
-// districts sit visibly smaller and paler behind the travelled deck
-// while the near foreground stays dark and saturated.
-function drawHazeVeils(ctx, state, w, h) {
-  const horizon = state.cam.horizon;
-  const warm = state.phase === 'dusk' ? '120,96,128' : '232,214,178';
-  const g = ctx.createLinearGradient(0, horizon - 46, 0, horizon + 168);
-  g.addColorStop(0, `rgba(${warm},0.52)`);
-  g.addColorStop(0.45, `rgba(${warm},0.26)`);
-  g.addColorStop(1, `rgba(${warm},0)`);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, horizon - 46, w, 214);
-  for (const [dy, a, hh] of [[6, 0.16, 26], [52, 0.10, 34], [112, 0.05, 44]]) {
-    ctx.fillStyle = `rgba(${warm},${a})`;
-    ctx.fillRect(0, horizon + dy, w, hh);
-  }
-}
-
 export function renderWorld(ctx, state, w = 1024, h = 640) {
   const { cam, sled, beacons, storm, rival, wind, t, fork, heroScale, stormClose } = state;
   drawSky(ctx, w, cam.horizon, t, state.phase);
@@ -366,8 +486,9 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // beacon districts: raised cliff plateaus and sunken basins, the
   // permanent height every relight adds to the flat
   drawDistricts(ctx, cam, w, t, beacons, state.phase);
+  drawScarPair(ctx, state, w, h, t);
   drawCauseway(ctx, state, w, h, t);
-  drawHazeVeils(ctx, state, w, h);
+  drawTrackToHorizon(ctx, state, w, h);
   if (fork) drawFork(ctx, cam, fork, t);
   gustStreaks(ctx, w, cam.horizon, t, wind.strength);
   drawWake(ctx, state, w, h);
@@ -556,6 +677,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // standing in the pan, crisp over the storm wash
   drawVessaAhead(ctx, state, w, h, t);
   drawWaymarks(ctx, state, w);
+  drawScarLabels(ctx, state, w);
   gulls(ctx, w * 0.62, 118, 11, t, 424);
   // foreground cracked slabs framing the bottom corners: the near
   // plane, dark and large, so the midground reads as distance

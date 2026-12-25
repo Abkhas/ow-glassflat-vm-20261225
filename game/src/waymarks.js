@@ -3,9 +3,7 @@
 // Landmarks ahead of the sled carry small in-world distance labels
 // (name + metres/kilometres from the sled, computed from the real
 // world tables), so the eye is pulled forward across three depths
-// instead of resting on a painted backdrop. v18 declutter: exactly ONE
-// far label survives (the destination), the rest of the depth is read
-// off scale and haze. Two weather signboards
+// instead of resting on a painted backdrop. Two weather signboards
 // stand in the pan itself — wind trim and tide fall, read off live
 // state — and a salt-market row of stalls, crates and buyers fills
 // the mid-pan with inhabited systems density. Labels stay sparse:
@@ -110,20 +108,27 @@ export function drawWaymarks(ctx, state, w = 1024) {
     .filter((c) => c && c.p.ahead > 170 && c.p.ahead < 2450
       && c.p.x > 64 && c.p.x < w - 64 && c.p.y > 96 && c.p.y < 512)
     .sort((a, b) => (a.pri - b.pri) || (a.p.ahead - b.p.ahead));
-  // v18: one far destination label only — depth is carried by the
-  // foreground sled, the converging deck and the haze, not by pills
-  const bands = [
-    (c) => c.pri === 0 && c.p.ahead >= 1200,
-  ];
+  // v12: exactly one label per depth band — near village/toll,
+  // mid dark beacon, far dark beacon — a distance stack, not a crowd
+  // v19 cover: the scar pair carries the near/mid labels, so the
+  // waymarks keep only the far horizon destination (Lastlight) —
+  // same total text density as v13, sightline to the horizon clear
+  const bands = state.forkNear
+    ? [(c) => c.pri === 0 && c.p.ahead >= 1400]
+    : [
+      (c) => c.p.ahead < 900 && c.pri >= 1 && c.pri <= 4,
+      (c) => c.pri === 0 && c.p.ahead >= 900 && c.p.ahead < 1400,
+      (c) => c.pri === 0 && c.p.ahead >= 1400,
+    ];
   for (const inBand of bands) {
     const c = cands.find((q) => inBand(q)
       && !placed.some((r) => Math.abs(r.p.x - q.p.x) < 225
         && Math.abs(r.p.y - q.p.y) < 80));
     if (c) placed.push(c);
   }
-  if (placed.length < 1) { // fill from priority order if the band is empty
+  if (!state.forkNear && placed.length < 3) { // fill if a band is empty
     for (const c of cands) {
-      if (placed.length >= 1) break;
+      if (placed.length >= 3) break;
       if (placed.includes(c)) continue;
       if (placed.some((q) => Math.abs(q.p.x - c.p.x) < 225
         && Math.abs(q.p.y - c.p.y) < 80)) continue;
@@ -137,7 +142,7 @@ export function drawWaymarks(ctx, state, w = 1024) {
   // far labels first so near ones paint over their leader ticks
   placed.sort((a, b) => b.p.ahead - a.p.ahead);
   for (const c of placed) {
-    const size = Math.max(19, Math.min(24, 4200 / c.p.ahead + 15));
+    const size = Math.max(16, Math.min(21, 4200 / c.p.ahead + 13));
     const lift = c.lift || 48;
     const alpha = 1 - hazeAt(c.p.ahead) * 0.38;
     drawLabel(ctx, c.p.x, c.p.y - lift, c.p.y,
