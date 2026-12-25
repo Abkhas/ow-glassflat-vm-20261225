@@ -7,7 +7,7 @@ import { seeded, mixHex, HAZE } from './projection.js';
 export const PAL = {
   skyTop: '#7fa3bd', skyMid: '#c9c2a8', skyLow: '#ecd9ae',
   rangeFar: '#93a7b8', rangeMid: '#7d8fa3', rangeNear: '#6b7c8c',
-  panNear: '#e8d9b0', panMid: '#dcc491', ridge: '#9a7a52',
+  panNear: '#dfc084', panMid: '#cda96a', ridge: '#8a683f',
   ochre: '#c98a3d', storm: '#a8742f', stormDark: '#7d551f',
   slate: '#46586a', slateDark: '#2e3d4c', salt: '#f4ecd8',
   amber: '#ffb84d', sail: '#f2e3c2', sailShade: '#d9bd8a',

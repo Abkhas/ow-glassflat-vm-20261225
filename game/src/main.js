@@ -69,10 +69,10 @@ function applyShot(n) {
     // cover: fork ahead, Beacon 6 dark on horizon, Vessa deep, storm west
     state.sled.x = 1100; state.sled.y = 1050; state.sled.hull = 62;
     state.cam.x = 1020; state.cam.y = 980; state.cam.heading = 0.14;
-    state.heroX = 282; state.heroScale = 200;
+    state.heroX = 292; state.heroScale = 226;
     state.fork = { x: 1150, y: 1330 }; state.forkNear = true;
     state.rival.x = 1320; state.rival.y = 1720;
-    state.caravan = { x: 1380, y: 1520 };
+    state.caravan = { x: 1260, y: 1400 };
     state.storm.clock = 390; state.stormClose = 0.20;
     state.glintBeacon = 6;
   } else if (n === '2') {
@@ -92,21 +92,21 @@ function applyShot(n) {
     state.cam.x = 1080; state.cam.y = 1620; state.cam.heading = 0.22;
     state.fork = null; state.forkNear = false;
     state.rival.x = 1310; state.rival.y = 1980;
-    state.caravan = { x: 900, y: 2050 };
+    state.caravan = { x: 980, y: 1920 };
     state.storm.clock = 312; state.stormClose = 0.34;
     state.glintBeacon = 7;
-    state.heroX = 262; state.heroScale = 186;
+    state.heroX = 272; state.heroScale = 204;
   } else if (n === '4') {
     // storm wall towering over the ridge road, hull cracked, dark beacon
     state.sled.x = 1760; state.sled.y = 1500; state.sled.hull = 38;
     state.sled.heading = 0.1;
     state.cam.x = 1760; state.cam.y = 1500; state.cam.heading = 0.1;
-    state.fork = null; state.forkNear = false;
+    state.fork = { x: 1830, y: 1820 }; state.forkNear = true;
     state.rival.x = 1980; state.rival.y = 2150;
     state.caravan = { x: 1950, y: 1900 };
     state.storm.clock = 196; state.stormClose = 0.86;
     state.glintBeacon = 8;
-    state.heroX = 322; state.heroScale = 202;
+    state.heroX = 300; state.heroScale = 226;
   }
 }
 

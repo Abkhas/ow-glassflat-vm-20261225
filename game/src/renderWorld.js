@@ -147,13 +147,13 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // three-cart caravan deep in frame, scale figures
   for (let i = 0; i < 3; i++) {
     add(state.caravan.x + i * 95, state.caravan.y + i * 26, (p) => {
-      const s = Math.min(62, 20000 / p.ahead);
+      const s = Math.min(92, 26000 / p.ahead);
       if (s > 8) cart(ctx, p.x, p.y, s, 1200 + i * 29, hazeAt(p.ahead));
     });
   }
   // rival sled at scale
   add(rival.x, rival.y, (p) => {
-    const s = Math.min(82, 26000 / p.ahead);
+    const s = Math.min(108, 32000 / p.ahead);
     if (s > 14) {
       drawRivalAt(ctx, p.x, p.y, s, t);
       if (s > 46) {
@@ -167,7 +167,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // tag on the near ones, hazed silhouettes on the horizon ones
   for (const v of VILLAGES) {
     add(v.x, v.y, (p) => {
-      const s = Math.min(70, 23000 / p.ahead);
+      const s = Math.min(96, 29000 / p.ahead);
       if (s < 7) return;
       const hz = hazeAt(p.ahead);
       // grounding shadow
@@ -179,6 +179,19 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
           s * (0.72 + (i % 3) * 0.16), v.x + i * 7, hz);
       }
       markerPost(ctx, p.x - s * 0.2, p.y + 4, s * 1.25, v.x + 6, hz);
+      // villagers at work: hauling salt sacks between the tents
+      if (s > 34) {
+        for (const [fx, coat] of [[-0.9, '#743126'], [1.05, '#31556e']]) {
+          const wx = p.x + fx * s, wy = p.y + 5;
+          const fh = s * 0.52;
+          ctx.save(); ctx.globalAlpha = 1 - hz * 0.7;
+          blob(ctx, wx, wy - fh * 0.55, fh * 0.20, fh * 0.34, [coat], v.x + fx * 10, 12, 0.12);
+          blob(ctx, wx + fh * 0.05, wy - fh * 0.98, fh * 0.15, fh * 0.16, ['#c98d64'], v.x + fx * 20, 10, 0);
+          stroke(ctx, wx, wy - fh * 0.1, fh * 0.34, Math.PI / 2 - 0.5, Math.max(1.6, fh * 0.09), '#3d2c16', seeded(v.x), 1);
+          stroke(ctx, wx, wy - fh * 0.1, fh * 0.34, Math.PI / 2 + 0.55, Math.max(1.6, fh * 0.09), '#3d2c16', seeded(v.x + 3), 1);
+          ctx.restore();
+        }
+      }
       if (s > 56 && p.x > 130 && p.x < 900) {
         ctx.save(); ctx.textAlign = 'center';
         ctx.font = '800 15px Georgia, serif'; ctx.fillStyle = 'rgba(52,40,24,0.92)';

@@ -24,10 +24,10 @@ export function drawHud(ctx, state, w) {
   const { beacons, sled, storm, forkNear } = state;
   const lit = beacons.filter((b) => b.lit).length;
   // slim top bar
-  ribbon(ctx, 0, 0, w, 58, 'rgba(38,44,54,0.92)');
+  ribbon(ctx, 0, 0, w, 52, 'rgba(38,44,54,0.92)');
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f4ecd8';
-  ctx.font = '900 25px Georgia, serif';
+  ctx.font = '900 24px Georgia, serif';
   ctx.fillText('GLASSFLAT RUNNER', 18, 30);
   // giant counts: beacons, storm clock, hull
   ctx.font = '900 40px Georgia, serif';
@@ -56,45 +56,45 @@ export function drawHud(ctx, state, w) {
     : next
       ? `${next.name.split('·')[0].trim().toUpperCase()} DARK · storm wall ${fmtClock(storm.clock)} · lose the north road`
       : 'ALL BEACONS LIT — outrun the wall to the north road';
-  ribbon(ctx, 14, 66, 596, 40, 'rgba(58,44,26,0.90)');
-  ctx.fillStyle = '#ffe9bd'; ctx.font = '800 20.5px Georgia, serif';
-  ctx.fillText(task, 28, 87);
+  ribbon(ctx, 14, 58, 596, 34, 'rgba(58,44,26,0.88)');
+  ctx.fillStyle = '#ffe9bd'; ctx.font = '800 19.5px Georgia, serif';
+  ctx.fillText(task, 28, 76);
   // scale counts GIANT: the measured world, legible at 384 and 192
-  ribbon(ctx, 14, 110, 612, 46, 'rgba(38,44,54,0.88)');
+  ribbon(ctx, 14, 96, 612, 40, 'rgba(38,44,54,0.86)');
   const counts = [
     [String(COUNTS.landmarks), 'LANDMARKS'], [String(COUNTS.tasks), 'TASKS'],
     [String(COUNTS.routes), 'ROUTES'], [`${WORLD_KM2} km²`, 'FLAT'],
   ];
   let cx = 30;
   for (const [num, label] of counts) {
-    ctx.font = '900 28px Georgia, serif'; ctx.fillStyle = '#ffd98a';
-    ctx.fillText(num, cx, 134);
+    ctx.font = '900 27px Georgia, serif'; ctx.fillStyle = '#ffd98a';
+    ctx.fillText(num, cx, 117);
     const nw = ctx.measureText(num).width;
     ctx.font = '800 13.5px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
-    ctx.fillText(label, cx + nw + 7, 134);
+    ctx.fillText(label, cx + nw + 7, 117);
     cx += nw + ctx.measureText(label).width + 24;
   }
   // priced decision ribbon at the fork
   if (forkNear) {
-    const bx = 438, by = 546, bw = 572, bh = 80;
+    const bx = 424, by = 538, bw = 586, bh = 90;
     ribbon(ctx, bx, by, bw, bh, 'rgba(38,44,54,0.93)');
     ctx.save(); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 3;
     ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6); ctx.restore();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffd98a'; ctx.font = '900 22px Georgia, serif';
-    ctx.fillText('GLASS PAN 4:10 · hull −18%', bx + bw * 0.255, by + 27);
-    ctx.fillStyle = '#f4ecd8'; ctx.font = '900 22px Georgia, serif';
-    ctx.fillText('vs', bx + bw * 0.535, by + 27);
-    ctx.fillStyle = '#bcd2e4'; ctx.font = '900 23.5px Georgia, serif';
-    ctx.fillText('RIDGE ROAD 7:45', bx + bw * 0.76, by + 27);
-    ctx.font = '700 18px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
-    ctx.fillText('fast across the cracks', bx + bw * 0.255, by + 56);
-    ctx.fillText('storm gains · hull safe', bx + bw * 0.76, by + 56);
+    ctx.fillStyle = '#ffd98a'; ctx.font = '900 23px Georgia, serif';
+    ctx.fillText('GLASS PAN 4:10 · −18% hull', bx + bw * 0.24, by + 30);
+    ctx.fillStyle = '#f4ecd8'; ctx.font = '900 24px Georgia, serif';
+    ctx.fillText('vs', bx + bw * 0.525, by + 30);
+    ctx.fillStyle = '#bcd2e4'; ctx.font = '900 24px Georgia, serif';
+    ctx.fillText('RIDGE ROAD 7:45', bx + bw * 0.765, by + 30);
+    ctx.font = '700 20px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
+    ctx.fillText('fast across the cracks', bx + bw * 0.24, by + 63);
+    ctx.fillText('storm gains · hull safe', bx + bw * 0.765, by + 63);
     ctx.textAlign = 'left';
   }
   // minimap inset: beacons, storm edge, rival, player — same geometry
   {
-    const mx = w - 140, my = 142, mw = 124, mh = 124;
+    const mx = w - 122, my = 104, mw = 106, mh = 106;
     ctx.save();
     ctx.beginPath(); ctx.arc(mx + mw / 2, my + mh / 2, mw / 2, 0, Math.PI * 2); ctx.clip();
     ctx.fillStyle = 'rgba(230,215,174,0.94)'; ctx.fillRect(mx, my, mw, mh);

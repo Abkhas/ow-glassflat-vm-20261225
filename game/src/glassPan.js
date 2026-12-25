@@ -27,6 +27,16 @@ const PLATES = (() => {
   return plates;
 })();
 
+// Amber salt-scrub tufts and dark salt rocks: near-plane life so the
+// lower midground is inhabited ground, not a pale sheet. World-space,
+// so they shrink and haze with distance like everything else.
+const TUFTS = (() => {
+  const rnd = seeded(20261225);
+  const s = [];
+  for (let i = 0; i < 950; i++) s.push({ x: rnd() * 2400, y: rnd() * 3200, seed: i * 11 + 7, rock: i % 4 === 0 });
+  return s;
+})();
+
 const SPECKS = (() => {
   const rnd = seeded(777);
   const s = [];
@@ -37,9 +47,10 @@ const SPECKS = (() => {
 export function drawGround(ctx, cam, w, h) {
   // base pan: warm near, pale at horizon — vertical gradient bands
   const g = ctx.createLinearGradient(0, cam.horizon, 0, h);
-  g.addColorStop(0, '#d9c9a4');
-  g.addColorStop(0.35, '#e2cf9e');
-  g.addColorStop(1, '#ecd9a8');
+  g.addColorStop(0, '#cbb27c');
+  g.addColorStop(0.35, '#d9b878');
+  g.addColorStop(0.72, '#c69e58');
+  g.addColorStop(1, '#e0bc76');
   ctx.fillStyle = g;
   ctx.fillRect(0, cam.horizon, w, h - cam.horizon);
   // depth bands: alternating warm/dark pan shelves receding to the
@@ -47,7 +58,7 @@ export function drawGround(ctx, cam, w, h) {
   for (let i = 0; i < 9; i++) {
     const y0 = cam.horizon + Math.pow(i / 9, 1.7) * (h - cam.horizon);
     const y1 = cam.horizon + Math.pow((i + 1) / 9, 1.7) * (h - cam.horizon);
-    ctx.fillStyle = i % 2 ? 'rgba(150,116,66,0.08)' : 'rgba(255,246,220,0.05)';
+    ctx.fillStyle = i % 2 ? 'rgba(122,84,38,0.17)' : 'rgba(255,240,200,0.10)';
     ctx.fillRect(0, y0, w, y1 - y0);
   }
   // converging crack seams: long lines from the foreground corners
@@ -55,8 +66,8 @@ export function drawGround(ctx, cam, w, h) {
   ctx.save(); ctx.lineCap = 'round';
   for (let i = -6; i <= 6; i += 2) {
     const vx = w / 2 + i * 26, fx = w / 2 + i * 210;
-    ctx.strokeStyle = 'rgba(122,92,58,0.17)';
-    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = 'rgba(96,66,34,0.30)';
+    ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(fx, h); ctx.lineTo(vx, cam.horizon + 6); ctx.stroke();
   }
   ctx.restore();
@@ -103,6 +114,36 @@ export function drawGround(ctx, cam, w, h) {
     const len = Math.max(2, 26 * pr.scale);
     stroke(ctx, pr.x, pr.y, len, (seeded(s.seed)() - 0.5) * 0.5,
       Math.max(1, 2.4 * pr.scale), mixHex(s.seed % 4 ? '#cbb27c' : '#f4e8c8', '#b8c4cf', hz), seeded(s.seed + 1), 0.6);
+  }
+  // scrub + rocks far-to-near, long west shadows
+  const tufts = [];
+  for (const t of TUFTS) {
+    const pr = project(cam, t.x, t.y, w);
+    if (pr && pr.ahead > 80 && pr.ahead < 1500 && pr.x > -80 && pr.x < w + 80 && pr.y < h + 30) tufts.push({ t, pr });
+  }
+  tufts.sort((a, b) => b.pr.ahead - a.pr.ahead);
+  for (const { t, pr } of tufts) {
+    const hz = hazeAt(pr.ahead);
+    const s = Math.min(60, 12000 / pr.ahead);
+    if (s < 3) continue;
+    const rnd = seeded(t.seed);
+    // long shadow streaking east from the tuft
+    stroke(ctx, pr.x, pr.y, s * 2.6, 0.06, Math.max(1.2, s * 0.13),
+      mixHex('#7a5a30', '#b8c4cf', hz), rnd, 0.42);
+    if (t.rock) {
+      for (let i = 0; i < 4; i++) {
+        stroke(ctx, pr.x - s * 0.4 + rnd() * s * 0.3, pr.y - i * s * 0.13, s * (0.85 - i * 0.16),
+          (rnd() - 0.5) * 0.2, Math.max(1.6, s * 0.2),
+          mixHex(i % 2 ? '#6d5136' : '#8a6a42', '#b8c4cf', hz), rnd, 0.95);
+      }
+    } else {
+      for (let i = 0; i < 7; i++) {
+        const lean = -0.9 + i * 0.3 + (rnd() - 0.5) * 0.2;
+        stroke(ctx, pr.x, pr.y, s * (0.8 + rnd() * 0.5), -Math.PI / 2 + lean * 0.55,
+          Math.max(1.3, s * 0.09),
+          mixHex(i % 3 ? '#a86f2c' : '#7d6428', '#b8c4cf', hz), rnd, 0.95);
+      }
+    }
   }
 }
 
