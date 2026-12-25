@@ -68,11 +68,11 @@ function applyShot(n) {
   state.t = 3.7;
   state.sled.trim = 0.82; state.sled.heel = 0.07; state.sled.speed = 118;
   if (n === '1') {
-    // COVER v19 — HORIZON HERO: Beacon 6 cranked to 62% (+26 m), the
-    // hero small in the near-left foreground on the flat (not framed
-    // on a ramp), sightline open down the causeway past Vessa to the
-    // Lastlight tower on the horizon; the permanent scar pair flanks
-    // the route — Crackle raised for good west, Ridgeend sunken east
+    // COVER — THE DISTRICT RISING: Beacon 6 cranked to 62%, its land
+    // halfway up (+26 m) as a strata cliff with green flooding the
+    // top and salt rock shedding off the rim; sunken districts flank
+    // it at −12 m, the hero climbs the ramp switchbacks in the near
+    // plane, and the priced choice is ramp vs sunken ford vs ridge
     state.beacons[5].crank = 0.62; state.beacons[5].uplift = 0.62;
     state.sled.x = 1120; state.sled.y = 1240; state.sled.hull = 62;
     state.cam.x = 1180; state.cam.y = 1080; state.cam.heading = 0.02;
@@ -83,8 +83,8 @@ function applyShot(n) {
     state.storm.clock = 390; state.stormClose = 0.30;
     state.glintBeacon = 6;
     state.phase = 'dawn'; state.tideLevel = 0.55; state.spray = false;
-    state.foreCliff = null;
-    state.heroX = 196; state.heroY = 624; state.heroScale = 168;
+    state.foreCliff = 'climb';
+    state.heroX = 228; state.heroY = 620; state.heroScale = 210;
     state.trail = [{x:820,y:420},{x:930,y:640},{x:1010,y:880},{x:1080,y:1080},{x:1120,y:1240}];
   } else if (n === '2') {
     // CHART: six districts raised green with heights, three sunken

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// hud.js — v9 declutter HUD: one 42px top strip, one counts line,
+// hud.js — v20 legibility micro-polish on v13 (type scale/contrast only, same blocks/text): v9 declutter HUD: one 42px top strip, one counts line,
 // one big priced decision ribbon. Five text blocks on the cover at
 // most; the world (rising district, sunken flanks, storm) carries
 // the rest. No task pill beside the ribbon, no controls line.
@@ -32,12 +32,12 @@ export function drawHud(ctx, state, w) {
   ctx.fillText('GLASSFLAT RUNNER', 16, 23);
   ctx.font = '900 36px Georgia, serif'; ctx.fillStyle = PAL.amber;
   ctx.fillText(`${lit}/9`, 330, 23);
-  ctx.font = '700 13px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
+  ctx.font = '800 15px Georgia, serif'; ctx.fillStyle = '#e8d9b4';
   ctx.fillText('BEACONS LIT · HOLD 7', 404, 23);
   ctx.font = '900 36px Georgia, serif'; ctx.fillStyle = '#f0b26a';
   ctx.fillText(fmtClock(storm.clock), 586, 23);
-  ctx.font = '700 13px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
-  ctx.fillText('STORM WALL', 700, 23);
+  ctx.font = '800 15px Georgia, serif'; ctx.fillStyle = '#e8d9b4';
+  ctx.fillText('STORM WALL', 698, 23);
   blob(ctx, 822, 26, 22, 9, ['#8a653c', '#75522f'], 17, 14, 0);
   ctx.save(); ctx.strokeStyle = '#2c1e10'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(813, 20); ctx.lineTo(820, 28); ctx.lineTo(817, 34); ctx.stroke();
@@ -45,24 +45,24 @@ export function drawHud(ctx, state, w) {
   ctx.font = '900 32px Georgia, serif';
   ctx.fillStyle = sled.hull < 30 ? '#ff8a6a' : '#f4ecd8';
   ctx.fillText(`${Math.round(sled.hull)}%`, 852, 23);
-  ctx.font = '700 13px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
+  ctx.font = '800 15px Georgia, serif'; ctx.fillStyle = '#e8d9b4';
   ctx.fillText('HULL', 930, 23);
   // scale counts: bare giant text over the sky, cream halo, no box
   ctx.save();
   const dark = state.phase === 'dusk' || state.phase === 'storm';
-  ctx.shadowColor = dark ? 'rgba(20,16,40,0.95)' : 'rgba(244,236,216,0.95)'; ctx.shadowBlur = 6;
+  ctx.shadowColor = dark ? 'rgba(20,16,40,0.95)' : 'rgba(244,236,216,0.95)'; ctx.shadowBlur = 9;
   const counts = [
     [String(COUNTS.landmarks), 'LANDMARKS'], [String(COUNTS.tasks), 'TASKS'],
     [String(COUNTS.routes), 'ROUTES'], [`${WORLD_KM2} km²`, 'FLAT'],
   ];
   let cx = 18;
   for (const [num, label] of counts) {
-    ctx.font = '900 27px Georgia, serif'; ctx.fillStyle = dark ? '#ffd98a' : '#5a3d16';
+    ctx.font = '900 28px Georgia, serif'; ctx.fillStyle = dark ? '#ffd98a' : '#5a3d16';
     ctx.fillText(num, cx, 66);
     const nw = ctx.measureText(num).width;
-    ctx.font = '800 13.5px Georgia, serif'; ctx.fillStyle = dark ? '#f4ecd8' : '#6e5326';
+    ctx.font = '900 15px Georgia, serif'; ctx.fillStyle = dark ? '#f4ecd8' : '#6e5326';
     ctx.fillText(label, cx + nw + 6, 66);
-    cx += nw + ctx.measureText(label).width + 22;
+    cx += nw + ctx.measureText(label).width + 13;
   }
   ctx.restore();
   // task pill: one line, named loss + end-state stake
@@ -86,7 +86,7 @@ export function drawHud(ctx, state, w) {
   // before she takes Lastlight and the north road closes (v13)
   if (forkNear) {
     const label = 'VESSA 120 m AHEAD · reaches Lastlight in 2:07';
-    ctx.font = '800 17px Georgia, serif';
+    ctx.font = '900 19px Georgia, serif';
     const tw = ctx.measureText(label).width + 52;
     ribbon(ctx, w - tw - 14, 52, tw, 32, 'rgba(122,42,30,0.88)');
     ctx.fillStyle = '#ffe3d6';
@@ -108,11 +108,14 @@ export function drawHud(ctx, state, w) {
     ctx.textAlign = 'center';
     cols.forEach(([head, sub, col], i) => {
       const cxp = bx + bw * (0.175 + i * 0.325);
-      ctx.fillStyle = col; ctx.font = '900 23px Georgia, serif';
+      ctx.fillStyle = col; ctx.font = '900 25px Georgia, serif';
       ctx.fillText(head, cxp, by + 24);
-      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 16.5px Georgia, serif';
+      ctx.fillStyle = '#f4ecd8'; ctx.font = '800 17.5px Georgia, serif';
       ctx.fillText(sub, cxp, by + 50);
       if (i < 2) {
+        ctx.save(); ctx.strokeStyle = 'rgba(244,220,170,0.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx + bw * (0.3375 + i * 0.325), by + 8);
+        ctx.lineTo(bx + bw * (0.3375 + i * 0.325), by + bh - 8); ctx.stroke(); ctx.restore();
         ctx.fillStyle = '#f4ecd8'; ctx.font = '900 20px Georgia, serif';
         ctx.fillText('vs', bx + bw * (0.3375 + i * 0.325), by + 24);
       }

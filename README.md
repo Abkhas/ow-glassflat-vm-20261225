@@ -5,14 +5,6 @@
 [![make.fun reward](https://make.fun/badge/best-open-world-game-20261224-0000/Abkhas/ow-glassflat-vm-20261225/reward.svg)](https://make.fun/c/best-open-world-game-20261224-0000)
 
 Sail a wind-sled across a vast salt-glass desert and raise its land.
-The crossing is framed on the horizon: your sled small in the near
-foreground, one travelled track curving onto the causeway and past
-Vessa's red sail to the Lastlight tower 6.2 km ahead, and the
-permanent scar pair flanking the road — Crackle district raised
-+32 m for good, its old ford drowned under the cliff, against
-Ridgeend sunken −12 m, a drained cracked basin whose ford cracks
-your hull by 18%. What you raise stays raised; what stays dark
-stays a wound in the flat.
 Every one of the 9 storm beacons anchors a district of the flat:
 dark, the district lies sunken 12 m down as a grey cracked basin
 that drags your runners and cracks your hull; haul the lens crank

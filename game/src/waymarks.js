@@ -66,7 +66,7 @@ function drawLabel(ctx, x, y, anchorY, text, dist, size, alpha) {
   const bh = size * 1.72;
   const bx = Math.max(6, Math.min(1018 - bw, x - bw / 2));
   const by = y - bh;
-  ctx.fillStyle = 'rgba(34,30,24,0.78)';
+  ctx.fillStyle = 'rgba(34,30,24,0.88)';
   ctx.beginPath();
   ctx.roundRect(bx, by, bw, bh, bh / 2);
   ctx.fill();
@@ -110,23 +110,18 @@ export function drawWaymarks(ctx, state, w = 1024) {
     .sort((a, b) => (a.pri - b.pri) || (a.p.ahead - b.p.ahead));
   // v12: exactly one label per depth band — near village/toll,
   // mid dark beacon, far dark beacon — a distance stack, not a crowd
-  // v19 cover: the scar pair carries the near/mid labels, so the
-  // waymarks keep only the far horizon destination (Lastlight) —
-  // same total text density as v13, sightline to the horizon clear
-  const bands = state.forkNear
-    ? [(c) => c.pri === 0 && c.p.ahead >= 1400]
-    : [
-      (c) => c.p.ahead < 900 && c.pri >= 1 && c.pri <= 4,
-      (c) => c.pri === 0 && c.p.ahead >= 900 && c.p.ahead < 1400,
-      (c) => c.pri === 0 && c.p.ahead >= 1400,
-    ];
+  const bands = [
+    (c) => c.p.ahead < 900 && c.pri >= 1 && c.pri <= 4,
+    (c) => c.pri === 0 && c.p.ahead >= 900 && c.p.ahead < 1400,
+    (c) => c.pri === 0 && c.p.ahead >= 1400,
+  ];
   for (const inBand of bands) {
     const c = cands.find((q) => inBand(q)
       && !placed.some((r) => Math.abs(r.p.x - q.p.x) < 225
         && Math.abs(r.p.y - q.p.y) < 80));
     if (c) placed.push(c);
   }
-  if (!state.forkNear && placed.length < 3) { // fill if a band is empty
+  if (placed.length < 3) { // fill from priority order if a band is empty
     for (const c of cands) {
       if (placed.length >= 3) break;
       if (placed.includes(c)) continue;
@@ -142,7 +137,7 @@ export function drawWaymarks(ctx, state, w = 1024) {
   // far labels first so near ones paint over their leader ticks
   placed.sort((a, b) => b.p.ahead - a.p.ahead);
   for (const c of placed) {
-    const size = Math.max(16, Math.min(21, 4200 / c.p.ahead + 13));
+    const size = Math.max(18, Math.min(23, 4200 / c.p.ahead + 14)); // v20 legibility
     const lift = c.lift || 48;
     const alpha = 1 - hazeAt(c.p.ahead) * 0.38;
     drawLabel(ctx, c.p.x, c.p.y - lift, c.p.y,
