@@ -12,7 +12,7 @@
 // districts rise red-rimmed. This is verticality the sled really
 // climbs: raised ground is fast, sunken ground drags and cracks.
 import { project, hazeAt, mixHex, seeded } from './projection.js';
-import { stroke, blob } from './brushSprites.js';
+import { stroke, blob, tent } from './brushSprites.js';
 import { DISTRICTS } from './data.js';
 
 // Screen lift of a district top over the pan at a given depth: the
@@ -38,13 +38,13 @@ function drawDistrict(ctx, cam, w, t, beacon, phase) {
   const p = project(cam, d.x, d.y, w);
   if (!p || p.ahead < 240 || p.ahead > 2500) return;
   const hz = hazeAt(p.ahead);
-  const rx = Math.min(352, d.rx * p.scale);
+  const rx = Math.min(286, d.rx * p.scale);
   if (p.x < -rx * 0.45 || p.x > w + rx * 0.45) return;
   if (rx < 26) return;
-  const ry = rx * 0.18;
+  const ry = rx * 0.145;
   const lift = liftPx(beacon, p.ahead);
   const topY = p.y - lift;
-  const topRx = rx * 0.74, topRy = ry * 0.82; // mesa: narrow top, wide base
+  const topRx = rx * 0.60, topRy = ry * 0.78; // mesa: narrow top, wide base
   const u = beacon.uplift || 0;
   const rnd = seeded(beacon.n * 977 + 13);
   // cast shadow on the pan, long to the east, only once it stands up
@@ -104,7 +104,7 @@ function drawDistrict(ctx, cam, w, t, beacon, phase) {
     for (const f of [0.34, 0.62, 0.88]) {
       const ly2 = topY + topRy + lift * f;
       const half = rx * (0.74 + f * 0.24);
-      ctx.strokeStyle = `rgba(244,236,216,${0.55 - hz * 0.3})`;
+      ctx.strokeStyle = `rgba(244,236,216,${0.34 - hz * 0.2})`;
       ctx.lineWidth = Math.max(1.6, rx * 0.010);
       ctx.beginPath();
       ctx.moveTo(p.x - half, ly2 - ry * 0.4);
@@ -115,10 +115,10 @@ function drawDistrict(ctx, cam, w, t, beacon, phase) {
     // ramp switchbacks cut into the face: the climbable way up,
     // pale track zig-zagging from pan to plateau with marker posts
     if (rx > 120) {
-      const legs = 4;
+      const legs = 3;
       ctx.save();
       ctx.strokeStyle = mixHex('#e8d9b0', '#b8c4cf', hz * 0.6);
-      ctx.lineWidth = Math.max(2.4, rx * 0.020); ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1.8, rx * 0.013); ctx.lineCap = 'round';
       ctx.beginPath();
       for (let i = 0; i <= legs; i++) {
         const v = i / legs;
@@ -144,18 +144,18 @@ function drawDistrict(ctx, cam, w, t, beacon, phase) {
   // what has not risen stays grey cracked pan inside the same rim
   ctx.save();
   ctx.beginPath(); ctx.ellipse(p.x, topY, topRx, topRy, 0, 0, Math.PI * 2); ctx.clip();
-  const base = u > 0.04 ? '#7a7a44' : '#8d8574';
+  const base = u > 0.04 ? '#8a7c4c' : '#8d8574'; // pan showing through the green flood
   ctx.fillStyle = u > 0.04 ? mixHex(base, '#b8c4cf', hz * 0.6) : `rgba(120,112,96,${0.62 - hz * 0.25})`;
   ctx.fillRect(p.x - rx, topY - ry, rx * 2, ry * 2);
   if (u > 0.04) {
     const g = ctx.createRadialGradient(p.x, topY, 4, p.x, topY, topRx * (0.25 + u * 0.85));
-    g.addColorStop(0, mixHex('#5f8a38', '#b8c4cf', hz * 0.55));
-    g.addColorStop(0.72, mixHex('#8a9448', '#b8c4cf', hz * 0.6));
-    g.addColorStop(1, 'rgba(168,163,84,0)');
+    g.addColorStop(0, mixHex('#4c7530', '#b8c4cf', hz * 0.5));
+    g.addColorStop(0.72, mixHex('#71863e', '#b8c4cf', hz * 0.55));
+    g.addColorStop(1, 'rgba(120,128,66,0)');
     ctx.fillStyle = g;
     ctx.fillRect(p.x - rx, topY - ry, rx * 2, ry * 2);
     // irrigation channels fanning over the raised top
-    ctx.strokeStyle = `rgba(63,138,150,${0.75 - hz * 0.4})`;
+    ctx.strokeStyle = `rgba(63,138,150,${0.45 - hz * 0.25})`;
     ctx.lineCap = 'round';
     for (let i = -2; i <= 2; i++) {
       ctx.lineWidth = Math.max(1.4, rx * 0.012);
@@ -166,7 +166,7 @@ function drawDistrict(ctx, cam, w, t, beacon, phase) {
       ctx.stroke();
     }
     // reed tufts standing on the new ground
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 24; i++) {
       const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * u;
       const tx = p.x + Math.cos(a) * topRx * rr, ty = topY + Math.sin(a) * topRy * rr;
       const s = Math.max(2.2, rx * 0.030);
@@ -187,17 +187,32 @@ function drawDistrict(ctx, cam, w, t, beacon, phase) {
     }
   }
   ctx.restore();
+  // settlement on the raised top: tents and trees break the mesa
+  // rim so it reads as inhabited land, not a bare disc
+  if (u > 0.04 && rx > 140) {
+    for (const [fx, fs] of [[-0.52, 0.11], [-0.30, 0.085], [0.34, 0.10], [0.55, 0.08]]) {
+      tent(ctx, p.x + fx * topRx, topY + topRy * 0.55, rx * fs, beacon.n * 97 + fx * 100, hz);
+    }
+    for (const fx of [-0.68, -0.12, 0.18, 0.70]) {
+      const tx = p.x + fx * topRx, ty = topY + topRy * 0.35;
+      stroke(ctx, tx, ty, rx * 0.07, -Math.PI / 2, Math.max(1.6, rx * 0.010),
+        mixHex('#5d4326', '#b8c4cf', hz), rnd, 0.95);
+      blob(ctx, tx, ty - rx * 0.085, rx * 0.045, rx * 0.055,
+        [mixHex('#4c7530', '#b8c4cf', hz * 0.6), mixHex('#71863e', '#b8c4cf', hz * 0.6)],
+        beacon.n * 57 + fx * 100, 14, 0);
+    }
+  }
   // rim: bright raised edge, red where Vessa raised it, dull sunken lip
   ctx.save();
   ctx.strokeStyle = beacon.byRival && beacon.lit
     ? 'rgba(255,122,92,0.95)'
-    : u > 0.04 ? `rgba(255,230,170,${0.95 - hz * 0.4})` : `rgba(96,86,70,${0.9 - hz * 0.4})`;
-  ctx.lineWidth = Math.max(1.6, rx * 0.011);
+    : u > 0.04 ? `rgba(255,230,170,${0.65 - hz * 0.3})` : `rgba(96,86,70,${0.9 - hz * 0.4})`;
+  ctx.lineWidth = Math.max(1.3, rx * 0.008);
   ctx.beginPath(); ctx.ellipse(p.x, topY, topRx, topRy, 0, 0.04 * Math.PI, 0.96 * Math.PI); ctx.stroke();
   ctx.restore();
   // salt rock shedding off the rim while the ground is on the move
   if (beacon.crank > 0 && !beacon.lit && rx > 110) {
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 14; i++) {
       const fx = p.x - rx * 0.85 + rnd() * rx * 1.7;
       const fall = ((t * 0.55 + rnd()) % 1) * Math.max(18, lift);
       stroke(ctx, fx, topY + ry * 0.72 + fall, 7 + rnd() * 15,
@@ -213,27 +228,36 @@ function drawDistrict(ctx, cam, w, t, beacon, phase) {
 // prices the climb must never hide behind a tent row or a rival sled.
 export function drawDistrictLabels(ctx, cam, w, beacons, phase) {
   if (phase === 'storm') return;
-  for (const beacon of beacons) {
+  // v9 declutter: exactly one height pill — the district on the move
+  // (or the nearest raised one). Sunken flanks read by their grey
+  // basin and the ribbon's −12 m; three pills buried the cover.
+  const rising = beacons.find((b) => b.crank > 0 && !b.lit);
+  const pool = rising ? [rising] : beacons.filter((b) => b.lit);
+  let best = null;
+  for (const beacon of pool) {
     const d = DISTRICTS[beacon.n - 1];
     const p = project(cam, d.x, d.y, w);
     if (!p || p.ahead < 240 || p.ahead > 2500) continue;
-    const rx = Math.min(352, d.rx * p.scale);
-    if (rx <= 165 || p.x <= 120 || p.x >= w - 120) continue;
-    const ry = rx * 0.18;
-    const lift = liftPx(beacon, p.ahead);
-    const topY = p.y - lift;
-    const label = `${d.name.split(' ')[0].toUpperCase()} ${districtLabel(beacon)}`;
-    ctx.save(); ctx.textAlign = 'center';
-    ctx.font = `900 ${Math.max(15, Math.min(24, rx * 0.058))}px Georgia, serif`;
-    const ly = lift > 30 ? topY + ry + lift * 0.46 : topY + ry + 26;
-    const lx = p.x + rx * 0.24;
-    const lw = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(46,32,16,0.82)';
-    ctx.beginPath(); ctx.roundRect(lx - lw / 2 - 10, ly - 21, lw + 20, 29, 7); ctx.fill();
-    ctx.fillStyle = phase === 'dusk' ? '#ffd98a' : '#fff3d0';
-    ctx.fillText(label, lx, ly);
-    ctx.restore();
+    const rx = Math.min(286, d.rx * p.scale);
+    if (rx <= 120) continue;
+    if (!best || rx > best.rx) best = { beacon, d, p, rx };
   }
+  if (!best) return;
+  const { beacon, d, p, rx } = best;
+  const ry = rx * 0.145;
+  const lift = liftPx(beacon, p.ahead);
+  const topY = p.y - lift;
+  const label = `${d.name.split(' ')[0].toUpperCase()} ${districtLabel(beacon)}`;
+  ctx.save(); ctx.textAlign = 'center';
+  ctx.font = `900 ${Math.max(16, Math.min(23, rx * 0.062))}px Georgia, serif`;
+  const lw = ctx.measureText(label).width;
+  const ly = lift > 30 ? topY + ry + lift * 0.46 : topY + ry + 26;
+  const lx = Math.max(lw / 2 + 16, Math.min(w - lw / 2 - 16, p.x + rx * 0.18));
+  ctx.fillStyle = 'rgba(46,32,16,0.85)';
+  ctx.beginPath(); ctx.roundRect(lx - lw / 2 - 11, ly - 22, lw + 22, 31, 8); ctx.fill();
+  ctx.fillStyle = phase === 'dusk' ? '#ffd98a' : '#fff3d0';
+  ctx.fillText(label, lx, ly);
+  ctx.restore();
 }
 
 export function drawDistricts(ctx, cam, w, t, beacons, phase) {
@@ -262,37 +286,37 @@ export function drawForeCliff(ctx, w, h, t, mode) {
     const y0 = 420 + i * 30;
     ctx.fillStyle = strata[i % strata.length];
     ctx.fillRect(-40, y0, w + 80, 32);
-    for (let j = 0; j < 34; j++) {
+    for (let j = 0; j < 18; j++) {
       stroke(ctx, rnd() * w, y0 + rnd() * 28, 50 + rnd() * 150,
-        (rnd() - 0.5) * 0.08, 5 + rnd() * 7,
+        (rnd() - 0.5) * 0.08, 4 + rnd() * 5,
         strata[(i + 2) % strata.length], rnd, 0.8);
     }
   }
   // buttress cracks running down the face
-  ctx.strokeStyle = 'rgba(40,26,12,0.65)'; ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(40,26,12,0.38)'; ctx.lineWidth = 2.2;
   for (let i = 0; i < 7; i++) {
     const cx = 60 + i * 145 + rnd() * 40;
     ctx.beginPath(); ctx.moveTo(cx, 440 + rnd() * 40);
     ctx.lineTo(cx + (rnd() - 0.5) * 36, h); ctx.stroke();
   }
   // ramp track switchbacking up the face to the hero's runners
-  ctx.strokeStyle = '#d9c28c'; ctx.lineCap = 'round';
-  ctx.lineWidth = 11;
+  ctx.strokeStyle = 'rgba(217,194,140,0.55)'; ctx.lineCap = 'round';
+  ctx.lineWidth = 6;
   ctx.beginPath();
   const ramp = mode === 'climb'
-    ? [[-30, 636], [330, 606], [120, 566], [430, 528], [250, 486], [560, 462]]
-    : [[-30, 640], [380, 612], [170, 566], [520, 532], [330, 494], [700, 500]];
+    ? [[-30, 632], [310, 602], [190, 564], [440, 532], [580, 502]]
+    : [[-30, 636], [360, 606], [240, 566], [540, 534], [720, 512]];
   ramp.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
   ctx.stroke();
   ctx.strokeStyle = 'rgba(90,64,34,0.85)'; ctx.lineWidth = 2.4;
   for (const [x, y] of ramp.slice(1)) {
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 26); ctx.stroke();
-    blob(ctx, x, y - 30, 5, 5, ['#ffb84d'], x, 8, 0);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 18); ctx.stroke();
+    blob(ctx, x, y - 21, 3.6, 3.6, ['#ffb84d'], x, 8, 0);
   }
   ctx.restore();
   // bright rim along the top edge, green lip where the top has risen
   ctx.save(); ctx.lineCap = 'round';
-  ctx.strokeStyle = '#7d9a4a'; ctx.lineWidth = 9;
+  ctx.strokeStyle = 'rgba(125,154,74,0.85)'; ctx.lineWidth = 6;
   ctx.beginPath();
   topEdge.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
   ctx.stroke();
@@ -302,7 +326,7 @@ export function drawForeCliff(ctx, w, h, t, mode) {
   ctx.stroke();
   ctx.restore();
   // falling salt chunks past the face: height you can hear
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 10; i++) {
     const fx = rnd() * w;
     const fy = 470 + ((t * 0.4 + rnd()) % 1) * 150;
     stroke(ctx, fx, fy, 10 + rnd() * 20, Math.PI / 2 + (rnd() - 0.5) * 0.4,

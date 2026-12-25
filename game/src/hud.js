@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
-// hud.js — v7 slim HUD: one 42px top strip, counts as bare text over
-// sky (no box), one small task pill, one 620x64 priced decision
-// ribbon. Filled chrome ~15% of frame; the world carries the rest.
+// hud.js — v9 declutter HUD: one 42px top strip, one counts line,
+// one big priced decision ribbon. Five text blocks on the cover at
+// most; the world (rising district, sunken flanks, storm) carries
+// the rest. No task pill beside the ribbon, no controls line.
 // No minimap panel (the etched chart proves the map), no stat cards.
 import { blob, PAL } from './brushSprites.js';
 import { COUNTS, WORLD_KM2, DISTRICTS, ROUTES_PER_DISTRICT } from './data.js';
@@ -74,36 +75,37 @@ export function drawHud(ctx, state, w) {
       : next
         ? `${next.name.split('·')[0].trim().toUpperCase()} DARK · −12 m sunken · raise +${DISTRICTS[next.n - 1].heightM} m or storm ${fmtClock(storm.clock)} takes the north road`
         : 'ALL DISTRICTS RAISED — outrun the wall to the north road';
-  ctx.font = '800 17.5px Georgia, serif';
-  const tw = Math.min(980, ctx.measureText(task).width + 28);
-  ribbon(ctx, 14, 84, tw, 30, 'rgba(58,44,26,0.82)');
-  ctx.fillStyle = '#ffe9bd';
-  ctx.fillText(task, 28, 100);
+  if (!forkNear) { // beside the ribbon the pill is pure clutter
+    ctx.font = '800 17.5px Georgia, serif';
+    const tw = Math.min(980, ctx.measureText(task).width + 28);
+    ribbon(ctx, 14, 84, tw, 30, 'rgba(58,44,26,0.82)');
+    ctx.fillStyle = '#ffe9bd';
+    ctx.fillText(task, 28, 100);
+  }
   // priced decision ribbon at the tide: three ways over, giant numbers
   if (forkNear) {
-    const bx = 390, by = 562, bw = 620, bh = 64;
+    const bx = 332, by = 544, bw = 678, bh = 82;
     ribbon(ctx, bx, by, bw, bh, 'rgba(38,44,54,0.93)');
     ctx.save(); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 3;
     ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6); ctx.restore();
     const cols = [
-      ['RAMP CLIMB 2:40', '−12 salt · +42 m plateau', '#9fd8dc'],
-      ['SUNKEN FORD 4:10', '−18% hull · −12 m basin', '#ffd98a'],
+      ['RAMP 2:40', 'climb · −12 salt · +42 m', '#9fd8dc'],
+      ['FORD 4:10', 'sunken · −18% hull · −12 m', '#ffd98a'],
       ['RIDGE 7:45', 'storm gains · safe', '#bcd2e4'],
     ];
     ctx.textAlign = 'center';
     cols.forEach(([head, sub, col], i) => {
       const cxp = bx + bw * (0.175 + i * 0.325);
-      ctx.fillStyle = col; ctx.font = '900 20px Georgia, serif';
-      ctx.fillText(head, cxp, by + 24);
-      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 18px Georgia, serif';
-      ctx.fillText(sub, cxp, by + 50);
+      ctx.fillStyle = col; ctx.font = '900 25px Georgia, serif';
+      ctx.fillText(head, cxp, by + 30);
+      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 18.5px Georgia, serif';
+      ctx.fillText(sub, cxp, by + 62);
       if (i < 2) {
         ctx.fillStyle = '#f4ecd8'; ctx.font = '900 20px Georgia, serif';
-        ctx.fillText('vs', bx + bw * (0.3375 + i * 0.325), by + 24);
+        ctx.fillText('vs', bx + bw * (0.3375 + i * 0.325), by + 30);
       }
     });
     ctx.textAlign = 'left';
   }
-  ctx.fillStyle = 'rgba(46,38,26,0.85)'; ctx.font = '700 13.5px Georgia, serif';
-  ctx.fillText('WASD sail · Shift trim · E crank beacon · M chart · P pause', 16, 626);
+  // controls live in the README and pause overlay, not on the cover
 }

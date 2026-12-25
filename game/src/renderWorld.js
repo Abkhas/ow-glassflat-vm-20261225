@@ -150,7 +150,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
       }
       if (b.crank > 0 && !b.lit) {
         ctx.save();
-        ctx.strokeStyle = PAL.amber; ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(255,184,77,0.8)'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(p.x, p.y - bh * 0.5, bh * 0.22, -Math.PI / 2, -Math.PI / 2 + b.crank * Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
@@ -182,7 +182,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
     const s = Math.min(82, 28000 / p.ahead);
     if (s > 14) {
       drawRivalAt(ctx, p.x, p.y, s, t);
-      if (s > 46) {
+      if (s > 64) {
         ctx.save(); ctx.textAlign = 'center';
         ctx.font = '800 17px Georgia, serif'; ctx.fillStyle = 'rgba(110,44,32,0.95)';
         ctx.fillText(`Vessa · ${km(Math.hypot(rival.x - sled.x, rival.y - sled.y))} km`, p.x, p.y + 20); ctx.restore();
@@ -220,7 +220,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
           ctx.restore();
         }
       }
-      if (s > 58 && p.x > 130 && p.x < 900) {
+      if (s > 74 && p.x > 130 && p.x < 900) {
         ctx.save(); ctx.textAlign = 'center';
         ctx.font = '800 15px Georgia, serif'; ctx.fillStyle = 'rgba(52,40,24,0.92)';
         ctx.fillText(`${v.name} · ${km(Math.hypot(v.x - sled.x, v.y - sled.y))} km`,
@@ -236,7 +236,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
       const s = Math.min(86, 30000 / p.ahead);
       if (s < 12 || p.ahead < 150) return;
       drawTollhouse(ctx, p.x, p.y, s, th.x, hazeAt(p.ahead), t);
-      if (s > 78 && p.x > 160 && p.x < 880) {
+      if (s > 84 && p.x > 160 && p.x < 880) {
         ctx.save(); ctx.textAlign = 'center';
         ctx.font = '800 16px Georgia, serif'; ctx.fillStyle = 'rgba(24,58,68,0.95)';
         ctx.fillText(`${th.name} \u00b7 ${km(Math.hypot(th.x - sled.x, th.y - sled.y))} km`,
@@ -268,13 +268,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
       stroke(ctx, p.x, p.y, s, -Math.PI / 2, Math.max(2.4, s * 0.045), '#5d4326', rnd, 1);
       shape(ctx, [[p.x-s*0.78,p.y-s*0.98],[p.x+s*0.08,p.y-s*0.94],[p.x+s*0.08,p.y-s*0.74],[p.x-s*0.78,p.y-s*0.78]], ['#e8d9b0', '#d9c28c'], 31, 14, -0.04);
       shape(ctx, [[p.x-s*0.08,p.y-s*0.74],[p.x+s*0.78,p.y-s*0.78],[p.x+s*0.78,p.y-s*0.58],[p.x-s*0.08,p.y-s*0.54]], ['#9db4c6', '#8299ad'], 37, 14, 0.04);
-      ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#3d2c16';
-      ctx.font = `900 ${Math.max(11, s * 0.105)}px Georgia, serif`;
-      ctx.fillText('SUNKEN 4:10', p.x - s * 0.35, p.y - s * 0.86 + s * 0.04);
-      ctx.fillText('RIDGE 7:45', p.x + s * 0.35, p.y - s * 0.66 + s * 0.04);
-      ctx.fillStyle = '#eaf6f6';
-      ctx.fillText('RAMP +42 m', p.x - s * 0.35, p.y - s * 0.50 + s * 0.04);
-      ctx.restore();
+      // boards stay blank in-world: the HUD ribbon prices the fork
     });
   }
   ents.sort((a, b) => b.p.ahead - a.p.ahead);
