@@ -71,7 +71,8 @@ Chrome. No network, no build step, no library.
 - `game/src/rivalSled.js` — Vessa racing the beacon line
 - `game/src/etchedChart.js` — the map that matches the world
 - `game/src/renderWorld.js` — dawn/day/dusk/storm phases, ranges, beacon columns, scene composition
-- `game/src/hud.js` — slim strip, bare counts, task pill, priced decision ribbon (~15% chrome)
+- `game/src/hud.js` — four blocks: task banner, round minimap, priced fork panel, bottom state/scale strip
+- `game/src/minimap.js` — round etched-glass minimap: districts, tide, storm arc, Vessa, runner
 - `game/src/main.js` — state, input, game loop
 - `main.ts` — hands the game in (copies `game/` + `screenshots/`, writes the dossier)
 

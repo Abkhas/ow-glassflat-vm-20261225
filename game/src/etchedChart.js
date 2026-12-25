@@ -11,7 +11,7 @@ export function drawChart(ctx, state, w, h) {
   // dark slate backing, chart plate centred
   ctx.fillStyle = 'rgba(28,34,42,0.88)';
   ctx.fillRect(0, 0, w, h);
-  const px = 150, py = 46, pw = 560, ph = 548;
+  const px = 92, py = 52, pw = 840, ph = 520;
   const sx = (x) => px + (x / WORLD.w) * pw;
   const sy = (y) => py + ph - (y / WORLD.d) * ph;
   // glass plate with brushed tint
@@ -175,28 +175,7 @@ export function drawChart(ctx, state, w, h) {
   ctx.fillText('ETCHED CHART', px, 34);
   ctx.font = '700 16px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
   ctx.fillText(`${COUNTS.landmarks} landmarks · ${COUNTS.tasks} tasks · ${COUNTS.routes} priced routes`, px + 252, 34);
-  // legend column right
-  const lx = px + pw + 34;
-  ctx.fillStyle = '#f4ecd8'; ctx.font = '900 20px Georgia, serif';
-  ctx.fillText('READING IT', lx, py + 26);
-  ctx.font = '700 17.5px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
-  const lines = [
-    'Amber disc — beacon lit',
-    'Red disc — Vessa lit it',
-    'Hollow ring — still dark',
-    'Green — RAISED plateau',
-    'Hatched — −12 m sunken',
-    `Raising reprices ${Math.min(...ROUTES_PER_DISTRICT)}–${Math.max(...ROUTES_PER_DISTRICT)} routes`,
-    'Teal band — Glintwater tide',
-    'Brown deck — causeway toll',
-    'Bright pan — fast, cracks hull',
-    'Ochre wash — storm wall',
-    'Red ink — where you sailed',
-    '✦ — buried ruin found',
-    'Brown dot — salt village',
-    'Blue disc — mirage pool',
-    '',
-    'M — back to the flat',
-  ];
-  lines.forEach((l, i) => ctx.fillText(l, lx, py + 62 + i * 29));
+  // v21: no legend column — the chart reads itself; one caption line
+  ctx.fillStyle = '#d9c9a4'; ctx.font = '800 19px Georgia, serif'; ctx.textAlign = 'left';
+  ctx.fillText('Green raised · hatched −12 m sunken · amber lit · hollow dark · M — back to the flat', px, py + ph + 34);
 }

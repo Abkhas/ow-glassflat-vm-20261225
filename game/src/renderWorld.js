@@ -12,8 +12,8 @@ import { drawSled } from './sail.js';
 import { drawRivalAt } from './rivalSled.js';
 import { RUINS, VILLAGES, SHRINES, TOLLHOUSES, tideCenterY, TIDE_HALF, km, districtAt } from './data.js';
 import { drawTide, drawTollhouse, drawFerry } from './tideChannel.js';
-import { drawDistricts, drawDistrictLabels, drawForeCliff, liftPx } from './uplift.js';
-import { drawWaymarks, drawWeatherBoards, drawSaltMarket } from './waymarks.js';
+import { drawDistricts, drawForeCliff, liftPx } from './uplift.js';
+import { drawSaltMarket } from './waymarks.js';
 
 const PHASES = {
   dawn:  { bands: ['#7d86b8', '#c99a9e', '#e8b48c', '#f6cf96', '#fbe3ae'], sunY: 64, sun: '#fff0c8', tint: 'rgba(246,180,120,0.10)' },
@@ -143,7 +143,7 @@ function drawPlume(ctx, state, w, h) {
 function drawForeground(ctx, state, w, h, t) {
   const rnd = seeded(31337);
   for (const [bx, flip] of [[6, 1], [w - 4, -1]]) {
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 13; i++) {
       const x0 = bx + flip * rnd() * 92;
       const hh = 90 + rnd() * 190;
       const lean = flip * (0.22 + rnd() * 0.3) + Math.sin(t * 2 + i) * 0.02;
@@ -312,6 +312,29 @@ function drawVessaAhead(ctx, state, w, h, t) {
   stroke(ctx, px, vy - s * 0.55, s * 0.78, -Math.PI / 2, 3, '#5d4326', rnd, 1);
   shape(ctx, [[px, py], [px - 44, py + 7 + Math.sin(t * 8) * 2.5], [px, py + 17]],
     ['#b8442e', '#9a3826'], 20261230, 10, 0);
+}
+
+// v21 in-world labels: three distance tags tied to visible places,
+// plain text with halo, no pills — Lastlight on the horizon axis,
+// Ridgeend east, Glintwater toll west. Everything else is scenery.
+function drawHorizonLabels(ctx, state, w) {
+  if (state.over) return;
+  const hy = state.cam.horizon;
+  const labels = [
+    ['Lastlight · 6.2 km', w * 0.545, hy - 62, 'center'],
+    ['Ridgeend · 4.9 km', w * 0.755, hy - 40, 'center'],
+    ['Glintwater toll · 2.0 km', w * 0.225, hy + 58, 'center'],
+  ];
+  ctx.save();
+  ctx.font = '900 21px Georgia, serif';
+  ctx.textBaseline = 'middle';
+  for (const [text, x, y, align] of labels) {
+    ctx.textAlign = align;
+    ctx.shadowColor = 'rgba(244,236,216,0.95)'; ctx.shadowBlur = 7;
+    ctx.fillStyle = '#33414f';
+    ctx.fillText(text, x, y);
+  }
+  ctx.restore();
 }
 
 export function renderWorld(ctx, state, w = 1024, h = 640) {
@@ -504,16 +527,15 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   });
   ents.sort((a, b) => b.p.ahead - a.p.ahead);
   for (const e of ents) e.draw(e.p);
-  drawDistrictLabels(ctx, cam, w, beacons, state.phase);
+  drawHorizonLabels(ctx, state, w);
 
   // storm wall over the west, in front of ranges, behind hero
   drawStormWall(ctx, w, h, cam.horizon, t, stormClose);
   { const P = PHASES[state.phase] || PHASES.day;
     if (P.tint !== 'rgba(0,0,0,0)') { ctx.fillStyle = P.tint; ctx.fillRect(0, 0, w, h); } }
-  // v11 horizon pull: distance-labelled landmarks + weather boards
-  // standing in the pan, crisp over the storm wash
+  // v21: no waymark pills / weather boards — three clean in-world
+  // distance labels only (drawHorizonLabels), the world stays open
   drawVessaAhead(ctx, state, w, h, t);
-  drawWaymarks(ctx, state, w);
   gulls(ctx, w * 0.62, 118, 11, t, 424);
   // foreground cracked slabs framing the bottom corners: the near
   // plane, dark and large, so the midground reads as distance
@@ -568,5 +590,4 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
         5, PAL.scarf, seeded(80 + i), 0.97);
     }
   }
-  drawWeatherBoards(ctx, state, w);
 }

@@ -84,7 +84,7 @@ function applyShot(n) {
     state.glintBeacon = 6;
     state.phase = 'dawn'; state.tideLevel = 0.55; state.spray = false;
     state.foreCliff = 'climb';
-    state.heroX = 228; state.heroY = 620; state.heroScale = 210;
+    state.heroX = 318; state.heroY = 622; state.heroScale = 172;
     state.trail = [{x:820,y:420},{x:930,y:640},{x:1010,y:880},{x:1080,y:1080},{x:1120,y:1240}];
   } else if (n === '2') {
     // CHART: six districts raised green with heights, three sunken
@@ -115,7 +115,7 @@ function applyShot(n) {
     state.storm.clock = 312; state.stormClose = 0.34;
     state.glintBeacon = 6;
     state.foreCliff = null;
-    state.heroX = 688; state.heroY = 606; state.heroScale = 188;
+    state.heroX = 470; state.heroY = 612; state.heroScale = 162;
     state.trail = [{x:860,y:980},{x:960,y:1220},{x:1060,y:1480},{x:1140,y:1760}];
   } else if (n === '4') {
     // END STATE: wall passed, grade over a flat permanently changed
@@ -138,7 +138,7 @@ function applyShot(n) {
     state.storm.clock = 0; state.stormClose = 0.92;
     state.glintBeacon = 9;
     state.foreCliff = 'edge';
-    state.heroX = 218; state.heroY = 606; state.heroScale = 182;
+    state.heroX = 292; state.heroY = 612; state.heroScale = 158;
     state.trail = [{x:940,y:820},{x:1040,y:1080},{x:1160,y:1330},{x:1240,y:1560}];
   }
 }
@@ -197,7 +197,7 @@ function step(dt) {
   state.cam.x += ((state.sled.x + Math.sin(state.sled.heading) * la * 0.35) - state.cam.x) * Math.min(1, dt * 2.4);
   state.cam.y += ((state.sled.y + Math.cos(state.sled.heading) * la * 0.35) - state.cam.y) * Math.min(1, dt * 2.4);
   state.cam.heading += (state.sled.heading - state.cam.heading) * Math.min(1, dt * 2.2);
-  state.heroX = 238 + Math.sin(state.t * 1.3) * 4;
+  state.heroX = 318 + Math.sin(state.t * 1.3) * 4;
   // fork proximity for the priced ribbon
   state.forkNear = CROSSINGS.some((c) => Math.hypot(c.x - state.sled.x, c.y - state.sled.y) < 330)
     || Math.hypot(state.fork.x - state.sled.x, state.fork.y - state.sled.y) < 420;
@@ -236,16 +236,17 @@ function drawGrade() {
   ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8';
   ctx.font = '900 37px Georgia, serif';
   ctx.fillText(g.won ? 'THE NORTH ROAD HOLDS' : 'THE STORM TOOK THE FLAT', 743, 116);
-  ctx.font = '900 54px Georgia, serif'; ctx.fillStyle = '#ffb84d';
-  ctx.fillText(`${g.lit}/9`, 660, 178);
-  ctx.font = '800 21px Georgia, serif'; ctx.fillStyle = '#e6dcc2'; ctx.textAlign = 'left';
-  ctx.fillText('districts raised when', 730, 162);
-  ctx.fillText('the wall passed', 730, 188);
-  ctx.font = '700 17.5px Georgia, serif';
-  g.lines.forEach((l, i) => {
-    ctx.fillStyle = l.includes('LIT') ? '#ffd98a' : l.includes('TAKEN') ? '#ff8a6a' : '#9db4c6';
-    ctx.fillText(l, 540, 232 + i * 33);
-  });
+  // v21 grade: giant verdict number, three summary lines, no list
+  ctx.textAlign = 'center';
+  ctx.font = '900 96px Georgia, serif'; ctx.fillStyle = '#ffb84d';
+  ctx.fillText(`${g.lit}/9`, 743, 300);
+  ctx.font = '800 24px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
+  ctx.fillText('districts raised when the wall passed', 743, 356);
+  ctx.font = '700 19px Georgia, serif'; ctx.fillStyle = '#c9d4dc';
+  const taken = g.lines.filter((l) => l.includes('TAKEN')).length;
+  const dark = g.lines.filter((l) => !l.includes('LIT') && !l.includes('TAKEN')).length;
+  ctx.fillText(`${g.lit} raised · ${taken} taken by Vessa · ${dark} sunken −12 m`, 743, 402);
+  ctx.fillText(g.won ? 'The north road holds. The flat keeps its new height.' : 'Fewer than 7 held — the storm took the flat.', 743, 440);
   ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8';
   ctx.font = '700 19px Georgia, serif';
   ctx.fillText('R — sail a new crossing (new seed)', 743, 552);
