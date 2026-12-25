@@ -109,6 +109,40 @@ export function drawHud(ctx, state, w, h = 640) {
     ctx.fillText(label, w - pw + 4, 277);
   }
 
+  // --- seal prompt: beside a dark beacon the job is one big verb.
+  // Keycap + progress bar, sized to read in the small row; the fork
+  // panel stays up beside it as the priced alternate routes. ---
+  const sealTarget = beacons.find((b) => !b.lit && !b.darkened &&
+    Math.hypot(b.x - sled.x, b.y - sled.y) < 190);
+  if (sealTarget) {
+    const pw2 = 552, ph2 = 122, px2 = 18, py2 = h - 46 - ph2 - 16;
+    panel(ctx, px2, py2, pw2, ph2, 'rgba(16,20,28,0.94)');
+    ctx.save();
+    ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect(px2 + 2, py2 + 2, pw2 - 4, ph2 - 4, 10); ctx.stroke();
+    // keycap
+    ctx.fillStyle = '#ffd54f';
+    ctx.beginPath(); ctx.roundRect(px2 + 18, py2 + 18, 62, 62, 10); ctx.fill();
+    ctx.fillStyle = '#1c2733'; ctx.font = '900 42px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.fillText('E', px2 + 49, py2 + 51);
+    ctx.restore();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
+    ctx.font = '900 38px Georgia, serif';
+    ctx.fillText(`HOLD E — SEAL BEACON ${sealTarget.n}`, px2 + 98, py2 + 42);
+    // crank progress = district uplift, same fraction
+    const bx2 = px2 + 98, bw2 = pw2 - 98 - 92;
+    ctx.fillStyle = '#2b2b33';
+    ctx.beginPath(); ctx.roundRect(bx2, py2 + 72, bw2, 30, 8); ctx.fill();
+    ctx.fillStyle = '#43d17a';
+    if (sealTarget.crank > 0.02) {
+      ctx.beginPath();
+      ctx.roundRect(bx2, py2 + 72, Math.max(30, bw2 * sealTarget.crank), 30, 8);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffd54f'; ctx.font = '900 34px Georgia, serif';
+    ctx.fillText(`${Math.round(sealTarget.crank * 100)}%`, bx2 + bw2 + 14, py2 + 89);
+  }
+
   // --- bottom strip: state left, world scale right, one line ---
   panel(ctx, 0, h - 46, w, 46, 'rgba(24,32,44,0.92)');
   ctx.textAlign = 'left';

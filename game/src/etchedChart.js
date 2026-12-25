@@ -1,40 +1,31 @@
 // SPDX-License-Identifier: MIT
-// etchedChart.js — the map: an etched-glass chart whose basin, beacon
-// and ridge geometry matches the world at a glance. Ink appears only
-// where sailed; the storm edge is drawn where last seen.
-import { WORLD, BASINS, RUINS, VILLAGES, SHRINES, POOLS, ROUTES, LANDMARKS, COUNTS, DISTRICTS, ROUTES_PER_DISTRICT, tideCenterY, TIDE_HALF, CAUSEWAY_X, TOLLHOUSES } from './data.js';
+// etchedChart.js — the map, full-frame: nine beacon districts inked
+// solid green where raised and dark-hatched where sunken, the sailed
+// route as one bold polyline, runner and Vessa as big markers, the
+// storm front as a band with a lit leading edge. One caption line
+// carries the sealed count and the world scale; no legend, no list —
+// the chart reads by colour mass at any size.
+import { WORLD, VILLAGES, POOLS, COUNTS, WORLD_KM2, DISTRICTS, tideCenterY, TIDE_HALF, CAUSEWAY_X } from './data.js';
 import { stroke, blob, PAL } from './brushSprites.js';
 import { seeded } from './projection.js';
 
 export function drawChart(ctx, state, w, h) {
   const { beacons, sled, storm, rival, trail } = state;
-  // dark slate backing, chart plate centred
-  ctx.fillStyle = 'rgba(28,34,42,0.88)';
-  ctx.fillRect(0, 0, w, h);
-  const px = 92, py = 52, pw = 840, ph = 520;
+  const lit = beacons.filter((b) => b.lit).length;
+  // full-frame plate: the map IS the shot, caption strip beneath
+  const px = 18, py = 16, pw = w - 36, ph = h - 84;
   const sx = (x) => px + (x / WORLD.w) * pw;
   const sy = (y) => py + ph - (y / WORLD.d) * ph;
-  // glass plate with brushed tint
-  ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
-  blob(ctx, px + pw / 2, py + ph / 2, pw * 0.56, ph * 0.54, ['#e6d7ae', '#dcc491', '#eeddb4'], 61, 70, 0);
-  ctx.restore();
+  ctx.fillStyle = '#1c2733';
+  ctx.fillRect(0, 0, w, h);
   ctx.save();
   ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
-  // basins
-  for (const b of BASINS) {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(110,88,52,0.65)'; ctx.lineWidth = 2.4;
-    ctx.setLineDash([9, 7]);
-    ctx.beginPath();
-    ctx.ellipse(sx(b.x), sy(b.y), (b.rx / WORLD.w) * pw, (b.ry / WORLD.d) * ph, 0, 0, Math.PI * 2);
-    ctx.stroke(); ctx.restore();
-    ctx.fillStyle = '#5d4a2c';
-    ctx.font = '700 17px Georgia, serif'; ctx.textAlign = 'center';
-    ctx.fillText(b.name.toUpperCase(), sx(b.x), sy(b.y) + (b.ry / WORLD.d) * ph - 8);
-  }
-  // beacon districts: raised plateaus inked green with their height,
-  // sunken basins grey-hatched at −12 m — the chart shows the height
-  // every relight has permanently added to the flat
+  blob(ctx, px + pw / 2, py + ph / 2, pw * 0.58, ph * 0.56,
+    ['#e9dcb6', '#dfca96', '#f0e2bc'], 61, 70, 0);
+
+  // beacon districts: raised solid green, sunken dark + hatch.
+  // Colour mass first — seven green shapes against two dark ones is
+  // the whole story of the run, readable in a thumbnail.
   for (const d of DISTRICTS) {
     const b = beacons[d.n - 1];
     const raised = b && b.lit;
@@ -42,29 +33,27 @@ export function drawChart(ctx, state, w, h) {
     const rx = (d.rx / WORLD.w) * pw, ry = (d.ry / WORLD.d) * ph;
     ctx.save();
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
-    ctx.fillStyle = raised ? 'rgba(125,154,74,0.55)'
-      : (b && b.uplift > 0.04 ? 'rgba(168,163,84,0.50)' : 'rgba(110,102,88,0.45)');
+    ctx.fillStyle = raised ? 'rgba(74,140,62,0.88)'
+      : (b && b.uplift > 0.04 ? 'rgba(150,146,74,0.85)' : 'rgba(52,48,66,0.88)');
     ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
     if (!raised) {
-      ctx.strokeStyle = 'rgba(80,72,58,0.55)'; ctx.lineWidth = 1.6;
-      for (let i = -6; i <= 6; i++) {
+      ctx.strokeStyle = 'rgba(150,140,180,0.75)'; ctx.lineWidth = 3;
+      for (let i = -8; i <= 8; i++) {
         ctx.beginPath();
-        ctx.moveTo(cx + i * 18 - ry, cy + ry);
-        ctx.lineTo(cx + i * 18 + ry, cy - ry);
+        ctx.moveTo(cx + i * 26 - ry, cy + ry);
+        ctx.lineTo(cx + i * 26 + ry, cy - ry);
         ctx.stroke();
       }
     }
     ctx.restore();
     ctx.save();
-    ctx.strokeStyle = raised ? 'rgba(70,96,40,0.95)' : 'rgba(90,80,64,0.9)';
-    ctx.lineWidth = raised ? 3 : 2;
+    ctx.strokeStyle = raised ? '#2c5a26' : '#17141f';
+    ctx.lineWidth = raised ? 5 : 4;
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = raised ? '#3f5a24' : '#5a5040';
-    ctx.font = '900 14.5px Georgia, serif'; ctx.textAlign = 'center';
-    ctx.fillText(raised ? `+${d.heightM} m` : '−12 m', cx, cy + ry - 7);
   }
-  // Glintwater tide band across the flat + plank causeway + tollhouses
+
+  // Glintwater tide band + plank causeway, same geometry as world
   ctx.save();
   ctx.beginPath();
   for (let x = 0; x <= WORLD.w; x += 60) {
@@ -73,109 +62,112 @@ export function drawChart(ctx, state, w, h) {
   }
   for (let x = WORLD.w; x >= 0; x -= 60) ctx.lineTo(sx(x), sy(tideCenterY(x) - TIDE_HALF));
   ctx.closePath();
-  ctx.fillStyle = 'rgba(63,138,150,0.82)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(24,84,98,0.9)'; ctx.lineWidth = 2; ctx.stroke();
-  // causeway deck crossing the band
-  ctx.strokeStyle = '#7a5a38'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.fillStyle = 'rgba(56,132,150,0.85)'; ctx.fill();
+  ctx.strokeStyle = '#1d5a6c'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = '#7a5a38'; ctx.lineWidth = 11; ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(sx(CAUSEWAY_X), sy(tideCenterY(CAUSEWAY_X) - TIDE_HALF - 90));
   ctx.lineTo(sx(CAUSEWAY_X), sy(tideCenterY(CAUSEWAY_X) + TIDE_HALF + 90));
   ctx.stroke();
-  ctx.fillStyle = '#2e5e6e'; ctx.font = '800 14px Georgia, serif'; ctx.textAlign = 'left';
-  ctx.fillText('GLINTWATER TIDE', sx(120), sy(tideCenterY(120)) + 5);
-  for (const th of TOLLHOUSES) {
-    blob(ctx, sx(th.x), sy(th.y), 6, 6, ['#2e7386'], th.x, 8, 0);
-  }
   ctx.restore();
-  // ridge road matching world geometry
-  ctx.save(); ctx.strokeStyle = 'rgba(110,80,46,0.9)'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+
+  // ridge road, east side, matching the world
+  ctx.save(); ctx.strokeStyle = 'rgba(122,84,44,0.95)'; ctx.lineWidth = 17; ctx.lineCap = 'round';
   ctx.beginPath();
   for (let y = 0; y <= WORLD.d; y += 80) {
     const cx = 1750 + Math.sin(y * 0.0016) * 260;
     if (y === 0) ctx.moveTo(sx(cx), sy(y)); else ctx.lineTo(sx(cx), sy(y));
   }
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(70,50,28,0.8)'; ctx.lineWidth = 2;
   ctx.stroke(); ctx.restore();
-  // storm edge where last seen: ochre wash west of the line
+
+  // inhabited flat: village + pool dots, no labels
+  ctx.fillStyle = 'rgba(110,80,44,0.9)';
+  for (const v of VILLAGES) { ctx.beginPath(); ctx.arc(sx(v.x), sy(v.y), 4.4, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(90,150,175,0.9)';
+  for (const pool of POOLS) {
+    ctx.beginPath(); ctx.ellipse(sx(pool.x), sy(pool.y), 9, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // storm front: dark band west of the leading edge, amber edge line
   const stormPx = sx(storm.x + 190);
   const g = ctx.createLinearGradient(px, 0, stormPx, 0);
-  g.addColorStop(0, 'rgba(150,104,42,0.92)');
-  g.addColorStop(1, 'rgba(196,152,84,0.25)');
+  g.addColorStop(0, 'rgba(38,30,58,0.94)');
+  g.addColorStop(1, 'rgba(84,62,96,0.55)');
   ctx.fillStyle = g;
   ctx.fillRect(px, py, Math.max(0, stormPx - px), ph);
   const rnd = seeded(88);
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 70; i++) {
     stroke(ctx, px + rnd() * Math.max(10, stormPx - px), py + rnd() * ph,
-      30 + rnd() * 60, (rnd() - 0.5) * 0.4, 6 + rnd() * 9, 'rgba(125,85,31,0.55)', rnd, 0.7);
+      34 + rnd() * 64, (rnd() - 0.5) * 0.4, 7 + rnd() * 10, 'rgba(160,130,190,0.5)', rnd, 0.7);
   }
-  // inked trail where sailed
-  ctx.save(); ctx.strokeStyle = '#7a3b2e'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-  ctx.beginPath();
-  trail.forEach((p, i) => { if (i === 0) ctx.moveTo(sx(p.x), sy(p.y)); else ctx.lineTo(sx(p.x), sy(p.y)); });
-  ctx.stroke(); ctx.restore();
-  // priced-route graph, faint ink under everything
-  ctx.save(); ctx.strokeStyle = 'rgba(110,88,52,0.20)'; ctx.lineWidth = 1;
-  for (const [i, j] of ROUTES) {
-    ctx.beginPath();
-    ctx.moveTo(sx(LANDMARKS[i].x), sy(LANDMARKS[i].y));
-    ctx.lineTo(sx(LANDMARKS[j].x), sy(LANDMARKS[j].y));
-    ctx.stroke();
-  }
+  ctx.save();
+  ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(stormPx, py); ctx.lineTo(stormPx, py + ph); ctx.stroke();
   ctx.restore();
-  // villages, shrines, pools: the inhabited flat
-  ctx.fillStyle = 'rgba(122,92,58,0.9)';
-  for (const v of VILLAGES) { ctx.beginPath(); ctx.arc(sx(v.x), sy(v.y), 3.4, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = 'rgba(70,86,106,0.8)';
-  for (const sh of SHRINES) { ctx.beginPath(); ctx.arc(sx(sh.x), sy(sh.y), 2.1, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = 'rgba(126,168,188,0.85)';
-  for (const pool of POOLS) {
-    ctx.beginPath(); ctx.ellipse(sx(pool.x), sy(pool.y), 7, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+
+  // sailed route: one bold polyline, white casing under red ink so it
+  // survives over green, parchment and storm alike
+  const route = (width, style, dash) => {
+    ctx.save(); ctx.strokeStyle = style; ctx.lineWidth = width;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    trail.forEach((p, i) => { if (i === 0) ctx.moveTo(sx(p.x), sy(p.y)); else ctx.lineTo(sx(p.x), sy(p.y)); });
+    ctx.stroke(); ctx.restore();
+  };
+  route(17, 'rgba(255,250,235,0.92)');
+  route(10, '#b02a20');
+  // dashed leg still to sail: runner to the next dark beacon
+  const next = beacons.find((b) => !b.lit && !b.darkened);
+  if (next) {
+    ctx.save(); ctx.strokeStyle = '#b02a20'; ctx.lineWidth = 7;
+    ctx.setLineDash([16, 13]); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx(sled.x), sy(sled.y));
+    ctx.lineTo(sx(next.x), sy(next.y)); ctx.stroke(); ctx.restore();
   }
-  // ruins found
-  ctx.font = '15px Georgia, serif';
-  for (const r of RUINS) {
-    if (!r.found) continue;
-    ctx.fillStyle = '#6b5636'; ctx.textAlign = 'left';
-    ctx.fillText('✦ ' + r.name, sx(r.x) + 8, sy(r.y));
-    blob(ctx, sx(r.x), sy(r.y), 5, 5, ['#8a6c3c'], r.x, 6, 0);
-  }
-  // beacons: lit amber, dark hollow, storm-taken crossed
+
+  // beacons: big numbered discs, lit amber / dark hollow
   for (const b of beacons) {
     const bx = sx(b.x), by = sy(b.y);
-    if (b.lit) {
-      blob(ctx, bx, by, 13, 13, [b.byRival ? '#ff7a5c' : PAL.amber, '#e89a34'], b.n * 31, 12, 0);
-      ctx.fillStyle = '#4a3418'; ctx.font = '900 15px Georgia, serif'; ctx.textAlign = 'center';
-      ctx.fillText(String(b.n), bx, by + 5);
-    } else {
-      ctx.save(); ctx.strokeStyle = b.darkened ? '#7d551f' : '#46586a'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.stroke();
-      if (b.darkened) {
-        ctx.beginPath(); ctx.moveTo(bx - 9, by - 9); ctx.lineTo(bx + 9, by + 9);
-        ctx.moveTo(bx + 9, by - 9); ctx.lineTo(bx - 9, by + 9); ctx.stroke();
-      }
-      ctx.restore();
-      ctx.fillStyle = '#33414f'; ctx.font = '900 15px Georgia, serif'; ctx.textAlign = 'center';
-      ctx.fillText(String(b.n), bx, by + 5);
-    }
-    ctx.fillStyle = '#4c3d24'; ctx.font = '700 13.5px Georgia, serif'; ctx.textAlign = 'left';
-    ctx.fillText(b.name.split('· ')[1] || '', bx + 17, by + 4);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(bx, by, 21, 0, Math.PI * 2);
+    ctx.fillStyle = b.lit ? PAL.amber : '#23202e'; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = '#fff7e0'; ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = b.lit ? '#4a3418' : '#e8e2f2';
+    ctx.font = '900 24px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(b.n), bx, by + 1);
   }
-  // rival + player marks
-  blob(ctx, sx(rival.x), sy(rival.y), 8, 8, ['#c94f3d'], 7, 8, 0);
-  ctx.fillStyle = '#8a3b2e'; ctx.font = '700 14px Georgia, serif'; ctx.textAlign = 'left';
-  ctx.fillText('Vessa', sx(rival.x) + 11, sy(rival.y) + 4);
-  blob(ctx, sx(sled.x), sy(sled.y), 9, 9, ['#2e4a5e', '#f4ecd8'], 9, 10, 0);
-  ctx.fillStyle = '#24384a'; ctx.fillText('YOU', sx(sled.x) + 12, sy(sled.y) + 4);
+
+  // Vessa + runner markers, labelled once each
+  const marker = (x, y, fill, label, labelCol, side = 1, dy = 0) => {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(sx(x), sy(y), 17, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.restore();
+    ctx.font = '900 25px Georgia, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,250,235,0.9)';
+    ctx.textAlign = side > 0 ? 'left' : 'right';
+    ctx.strokeText(label, sx(x) + 23 * side, sy(y) + dy);
+    ctx.fillStyle = labelCol;
+    ctx.fillText(label, sx(x) + 23 * side, sy(y) + dy);
+  };
+  marker(rival.x, rival.y, '#c94f3d', 'VESSA', '#8a2a1c', -1, -26);
+  marker(sled.x, sled.y, '#173a52', 'YOU', '#173a52', -1, 28);
   ctx.restore();
-  // plate frame + title
-  ctx.save(); ctx.strokeStyle = '#8a6c3c'; ctx.lineWidth = 5;
+
+  // plate frame + ONE caption line: sealed count + world scale
+  ctx.save(); ctx.strokeStyle = '#8a6c3c'; ctx.lineWidth = 6;
   ctx.strokeRect(px, py, pw, ph); ctx.restore();
-  ctx.fillStyle = '#f4ecd8'; ctx.font = '900 30px Georgia, serif'; ctx.textAlign = 'left';
-  ctx.fillText('ETCHED CHART', px, 34);
-  ctx.font = '700 16px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
-  ctx.fillText(`${COUNTS.landmarks} landmarks · ${COUNTS.tasks} tasks · ${COUNTS.routes} priced routes`, px + 252, 34);
-  // v21: no legend column — the chart reads itself; one caption line
-  ctx.fillStyle = '#d9c9a4'; ctx.font = '800 19px Georgia, serif'; ctx.textAlign = 'left';
-  ctx.fillText('Green raised · hatched −12 m sunken · amber lit · hollow dark · M — back to the flat', px, py + ph + 34);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.font = '900 34px Georgia, serif'; ctx.fillStyle = '#ffb84d';
+  const head = `${lit}/9 SEALED`;
+  ctx.fillText(head, px + 2, py + ph + 36);
+  const headW = ctx.measureText(head).width;
+  ctx.font = '800 26px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
+  ctx.fillText(
+    `· ${COUNTS.landmarks} landmarks · ${COUNTS.tasks} tasks · ${COUNTS.routes} routes · ${WORLD_KM2} km² · M — back`,
+    px + headW + 16, py + ph + 37);
 }

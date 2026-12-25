@@ -14,7 +14,6 @@ import { RUINS, VILLAGES, SHRINES, TOLLHOUSES, tideCenterY, TIDE_HALF, km, distr
 import { drawTide, drawTollhouse, drawFerry } from './tideChannel.js';
 import { drawDistricts, drawForeCliff, liftPx } from './uplift.js';
 import { drawSaltMarket } from './waymarks.js';
-import { renderWorld3D } from './world3d.js';
 
 const PHASES = {
   dawn:  { bands: ['#7d86b8', '#c99a9e', '#e8b48c', '#f6cf96', '#fbe3ae'], sunY: 64, sun: '#fff0c8', tint: 'rgba(246,180,120,0.10)' },
@@ -339,9 +338,6 @@ function drawHorizonLabels(ctx, state, w) {
 }
 
 export function renderWorld(ctx, state, w = 1024, h = 640) {
-  // v22: true-3D WebGL scene first; v21 2D renderer is the fallback
-  // only when WebGL is unavailable (never a black frame).
-  if (renderWorld3D(ctx, state, w, h)) return;
   const { cam, sled, beacons, storm, rival, wind, t, fork, heroScale, stormClose } = state;
   drawSky(ctx, w, cam.horizon, t, state.phase);
   drawRanges(ctx, w, cam.horizon, cam);
