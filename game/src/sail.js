@@ -181,10 +181,26 @@ export function drawSled(ctx, x, baseY, s, opts) {
   ctx.strokeStyle = PAL.coat;
   ctx.beginPath(); ctx.moveTo(rx + 4*u, ry - 48*u); ctx.lineTo(rx - 24*u, ry - 28*u); ctx.stroke(); ctx.restore();
   blob(ctx, rx - 28 * u, ry - 31 * u, 5 * u, 5 * u, ['#c98d64'], seed + 37, 6, 0);
-  // head + hood + rim light
-  blob(ctx, rx + 3 * u, ry - 70 * u, 11 * u, 12 * u, ['#c98d64', '#b57a52'], seed + 41, 12, Math.PI / 2);
-  shape(ctx, [[rx-10*u,ry-66*u],[rx-8*u,ry-84*u],[rx+6*u,ry-88*u],[rx+15*u,ry-76*u],[rx+12*u,ry-64*u],[rx-2*u,ry-62*u]],
-    ['#5d3327', '#743126'], seed + 43, 18, 0.3);
+  // lens-crank backpack: the tool that raises districts, carried
+  // on the runner's back — wheel, handle and oil flask, so the
+  // character's job reads on the character, not in a panel (v14)
+  blob(ctx, rx - 16 * u, ry - 46 * u, 9 * u, 13 * u, ['#6e5326', '#5d4326'], seed + 45, 14, 0.15);
+  ctx.save(); ctx.strokeStyle = '#d9c28c'; ctx.lineWidth = Math.max(1.6, 2.6 * u);
+  ctx.beginPath(); ctx.arc(rx - 17 * u, ry - 52 * u, 7.5 * u, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rx - 17 * u, ry - 52 * u);
+  ctx.lineTo(rx - 10 * u, ry - 58 * u); ctx.stroke(); ctx.restore();
+  blob(ctx, rx - 17 * u, ry - 52 * u, 2.6 * u, 2.6 * u, ['#ffb84d'], seed + 47, 8, 0);
+  blob(ctx, rx - 13 * u, ry - 34 * u, 4.5 * u, 6 * u, ['#31556e', '#2e7386'], seed + 49, 10, 0);
+  // head in profile + wide salt hat + rim light: a person with a
+  // face and a hat brim, not a flat collage figure (v14)
+  blob(ctx, rx + 4 * u, ry - 70 * u, 11 * u, 12 * u, ['#d69a6e', '#c98d64'], seed + 41, 14, Math.PI / 2);
+  blob(ctx, rx + 13 * u, ry - 68 * u, 4 * u, 5 * u, ['#d69a6e'], seed + 42, 8, 0); // nose profile
+  shape(ctx, [[rx-16*u,ry-78*u],[rx+20*u,ry-80*u],[rx+22*u,ry-75*u],[rx-13*u,ry-73*u]],
+    ['#e8d9b0', '#d9c28c'], seed + 43, 16, -0.04); // hat brim
+  shape(ctx, [[rx-8*u,ry-79*u],[rx-5*u,ry-92*u],[rx+8*u,ry-93*u],[rx+13*u,ry-80*u]],
+    ['#c9a86a', '#b8935a'], seed + 44, 16, 0.2); // hat crown
+  shape(ctx, [[rx-10*u,ry-66*u],[rx-8*u,ry-76*u],[rx+2*u,ry-74*u],[rx+1*u,ry-62*u],[rx-4*u,ry-60*u]],
+    ['#5d3327'], seed + 46, 12, 0.3); // hair under the brim
   ctx.save(); ctx.strokeStyle = '#f0d9a0'; ctx.lineWidth = Math.max(1.4, 2.2 * u);
   ctx.beginPath(); ctx.moveTo(rx + 13*u, ry - 80*u); ctx.quadraticCurveTo(rx + 16*u, ry - 68*u, rx + 12*u, ry - 58*u); ctx.stroke(); ctx.restore();
   // scarf streaming long west: one wavy ribbon silhouette

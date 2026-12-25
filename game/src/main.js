@@ -84,7 +84,7 @@ function applyShot(n) {
     state.glintBeacon = 6;
     state.phase = 'dawn'; state.tideLevel = 0.55; state.spray = false;
     state.foreCliff = 'climb';
-    state.heroX = 228; state.heroY = 620; state.heroScale = 210;
+    state.heroX = 252; state.heroY = 624; state.heroScale = 242;
     state.trail = [{x:820,y:420},{x:930,y:640},{x:1010,y:880},{x:1080,y:1080},{x:1120,y:1240}];
   } else if (n === '2') {
     // CHART: six districts raised green with heights, three sunken

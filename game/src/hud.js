@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
-// hud.js — v9 declutter HUD: one 42px top strip, one counts line,
-// one big priced decision ribbon. Five text blocks on the cover at
-// most; the world (rising district, sunken flanks, storm) carries
-// the rest. No task pill beside the ribbon, no controls line.
-// No minimap panel (the etched chart proves the map), no stat cards.
+// hud.js — v14 kiencx-targeted HUD: one 42px top strip, ONE clear
+// task banner (the single stated job, its deadline, its permanent
+// consequence and the scale counts in one place), one big priced
+// decision ribbon. No scattered counts row, no separate rival pill,
+// no task pill: three text blocks on the cover, the world carries
+// the rest. No minimap panel (the etched chart proves the map).
 import { blob, PAL } from './brushSprites.js';
 import { COUNTS, WORLD_KM2, DISTRICTS, ROUTES_PER_DISTRICT } from './data.js';
 
@@ -47,53 +48,33 @@ export function drawHud(ctx, state, w) {
   ctx.fillText(`${Math.round(sled.hull)}%`, 852, 23);
   ctx.font = '700 13px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
   ctx.fillText('HULL', 930, 23);
-  // scale counts: bare giant text over the sky, cream halo, no box
-  ctx.save();
-  const dark = state.phase === 'dusk' || state.phase === 'storm';
-  ctx.shadowColor = dark ? 'rgba(20,16,40,0.95)' : 'rgba(244,236,216,0.95)'; ctx.shadowBlur = 6;
-  const counts = [
-    [String(COUNTS.landmarks), 'LANDMARKS'], [String(COUNTS.tasks), 'TASKS'],
-    [String(COUNTS.routes), 'ROUTES'], [`${WORLD_KM2} km²`, 'FLAT'],
-  ];
-  let cx = 18;
-  for (const [num, label] of counts) {
-    ctx.font = '900 27px Georgia, serif'; ctx.fillStyle = dark ? '#ffd98a' : '#5a3d16';
-    ctx.fillText(num, cx, 66);
-    const nw = ctx.measureText(num).width;
-    ctx.font = '800 13.5px Georgia, serif'; ctx.fillStyle = dark ? '#f4ecd8' : '#6e5326';
-    ctx.fillText(label, cx + nw + 6, 66);
-    cx += nw + ctx.measureText(label).width + 22;
-  }
-  ctx.restore();
-  // task pill: one line, named loss + end-state stake
+  // ONE clear task banner (v14): the single stated job first, then
+  // deadline + rival clock, then the permanent consequence. Scale
+  // counts live here once, not as a scattered row over the sky.
   const cranking = beacons.find((b) => b.crank > 0 && !b.lit);
   const next = beacons.find((b) => !b.lit && !b.darkened);
-  const task = sled.stranded
-    ? 'STRANDED — walk to a beacon, hull patches wait at ruins'
+  const job = sled.stranded
+    ? 'Walk to a beacon — hull patches wait at ruins'
     : cranking
-      ? `CRANKING ${cranking.name.split('·')[0].trim().toUpperCase()} ${Math.round(cranking.crank * 100)}% — +${Math.round(DISTRICTS[cranking.n - 1].heightM * cranking.uplift)} m, ${ROUTES_PER_DISTRICT[cranking.n - 1]} routes reprice`
+      ? `Raise ${cranking.name.split('·')[1]?.trim() || 'the district'} — hold 7 of 9`
       : next
-        ? `${next.name.split('·')[0].trim().toUpperCase()} DARK · −12 m sunken · raise +${DISTRICTS[next.n - 1].heightM} m or storm ${fmtClock(storm.clock)} takes the north road`
-        : 'ALL DISTRICTS RAISED — outrun the wall to the north road';
-  if (!forkNear) { // beside the ribbon the pill is pure clutter
-    ctx.font = '800 17.5px Georgia, serif';
-    const tw = Math.min(980, ctx.measureText(task).width + 28);
-    ribbon(ctx, 14, 84, tw, 30, 'rgba(58,44,26,0.82)');
-    ctx.fillStyle = '#ffe9bd';
-    ctx.fillText(task, 28, 100);
-  }
-  // rival clock: Vessa is ahead on this same causeway — catch her
-  // before she takes Lastlight and the north road closes (v13)
-  if (forkNear) {
-    const label = 'VESSA 120 m AHEAD · reaches Lastlight in 2:07';
-    ctx.font = '800 17px Georgia, serif';
-    const tw = ctx.measureText(label).width + 52;
-    ribbon(ctx, w - tw - 14, 52, tw, 32, 'rgba(122,42,30,0.88)');
-    ctx.fillStyle = '#ffe3d6';
-    ctx.fillText(label, w - tw + 24, 69);
-    ctx.fillStyle = '#ffb59a';
-    ctx.beginPath(); ctx.arc(w - tw + 10, 68, 6, 0, Math.PI * 2); ctx.fill();
-  }
+        ? `Raise ${next.name.split('·')[1]?.trim() || 'the next district'} — hold 7 of 9`
+        : 'Outrun the wall to the north road';
+  const stake = forkNear
+    ? 'Vessa 120 m ahead · reaches Lastlight in 2:07'
+    : `Storm wall ${fmtClock(storm.clock)} · sunken ford −18% hull`;
+  const permanent = cranking
+    ? `Raised land stays raised · ${ROUTES_PER_DISTRICT[cranking.n - 1]} routes reprice`
+    : 'Raised land stays raised · routes reprice';
+  ribbon(ctx, 14, 52, 548, 86, 'rgba(24,44,54,0.92)');
+  ctx.save(); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect(17, 55, 542, 80, 8); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = '#ffe9bd'; ctx.font = '900 27px Georgia, serif';
+  ctx.fillText(job, 30, 82);
+  ctx.fillStyle = '#ffb59a'; ctx.font = '800 19px Georgia, serif';
+  ctx.fillText(stake, 30, 108);
+  ctx.fillStyle = '#cfe3d8'; ctx.font = '700 17px Georgia, serif';
+  ctx.fillText(`${permanent} · ${COUNTS.landmarks} landmarks · ${COUNTS.routes} routes`, 30, 130);
   // priced decision ribbon at the tide: three ways over, giant numbers
   if (forkNear) {
     const bx = 404, by = 562, bw = 606, bh = 66;

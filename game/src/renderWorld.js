@@ -314,6 +314,117 @@ function drawVessaAhead(ctx, state, w, h, t) {
     ['#b8442e', '#9a3826'], 20261230, 10, 0);
 }
 
+
+// v14 living density: salt cranes wading the Glintwater shallows —
+// tall white birds on stilt legs, heads dipping, one taking off.
+// The flat is inhabited at every depth, not a sparse backdrop.
+function drawSaltCranes(ctx, state, w, h, t) {
+  const rnd = seeded(20261231);
+  const flock = [
+    [0.725, 0.745, 62], [0.800, 0.780, 74], [0.875, 0.735, 54],
+    [0.925, 0.790, 80], [0.170, 0.680, 42], [0.235, 0.715, 50],
+  ];
+  for (let i = 0; i < flock.length; i++) {
+    const [fx, fy, s] = flock[i];
+    const x = w * fx + Math.sin(t * 0.7 + i * 2.1) * 4, y = h * fy;
+    const dip = Math.sin(t * 1.6 + i * 1.7) > 0.35;
+    ctx.save(); ctx.lineCap = 'round';
+    // stilt legs in the shallows + ripple rings
+    ctx.strokeStyle = 'rgba(70,52,34,0.9)'; ctx.lineWidth = Math.max(1.4, s * 0.045);
+    for (const off of [-0.10, 0.12]) {
+      ctx.beginPath(); ctx.moveTo(x + off * s, y - s * 0.42);
+      ctx.lineTo(x + off * s * 1.5, y); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(240,250,248,0.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(x, y + 2, s * 0.42, s * 0.09, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // body, folded wing, tail feathers
+    blob(ctx, x, y - s * 0.52, s * 0.36, s * 0.22, ['#fbf6e8', '#e3d3a8'], 31000 + i * 7, 18, -0.12);
+    blob(ctx, x - s * 0.06, y - s * 0.58, s * 0.26, s * 0.15, ['#9a8a6c', '#7d6f54'], 31020 + i * 7, 14, -0.2);
+    shape(ctx, [[x - s*0.30, y - s*0.58], [x - s*0.58, y - s*0.72], [x - s*0.34, y - s*0.44]],
+      ['#8a7a5c'], 31040 + i, 8, 0);
+    // S-neck: up and alert, or dipped to feed
+    const hx = dip ? x + s * 0.52 : x + s * 0.40;
+    const hy = dip ? y - s * 0.10 : y - s * 1.02;
+    ctx.save(); ctx.strokeStyle = '#f4ecd8'; ctx.lineWidth = Math.max(2.4, s * 0.11); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + s * 0.26, y - s * 0.58);
+    ctx.quadraticCurveTo(x + s * 0.48, y - s * 0.78, hx, hy); ctx.stroke();
+    ctx.strokeStyle = '#3d2c16'; ctx.lineWidth = Math.max(1.4, s * 0.04);
+    ctx.beginPath(); ctx.moveTo(hx, hy);
+    ctx.lineTo(hx + s * 0.30, hy + (dip ? s * 0.16 : s * 0.03)); ctx.stroke(); ctx.restore();
+    blob(ctx, hx, hy, s * 0.09, s * 0.09, ['#f4ecd8'], 31060 + i, 8, 0);
+    blob(ctx, hx + s * 0.02, hy - s * 0.07, s * 0.045, s * 0.045, ['#b8442e'], 31080 + i, 6, 0);
+  }
+  // one crane taking off over the channel, wings beating
+  const tx = w * 0.685, ty = h * 0.375 + Math.sin(t * 2.2) * 5, ts = 66;
+  const flap = Math.sin(t * 7) * 0.55;
+  for (const side of [-1, 1]) {
+    shape(ctx, [[tx, ty], [tx + side * ts * 1.15, ty - ts * (0.35 + flap * 0.5)],
+      [tx + side * ts * 0.35, ty + ts * 0.16]], ['#f4ecd8', '#d9c9a4'], 31100 + side, 14, 0);
+  }
+  blob(ctx, tx, ty, ts * 0.36, ts * 0.15, ['#f4ecd8'], 31110, 14, 0);
+  ctx.save(); ctx.strokeStyle = '#f4ecd8'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(tx + ts * 0.3, ty - 2);
+  ctx.quadraticCurveTo(tx + ts * 0.55, ty - ts * 0.2, tx + ts * 0.72, ty - ts * 0.08); ctx.stroke();
+  ctx.strokeStyle = 'rgba(70,52,34,0.9)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(tx - ts * 0.2, ty + 4); ctx.lineTo(tx - ts * 0.62, ty + ts * 0.22); ctx.stroke();
+  ctx.restore();
+}
+
+// v14 causeway walkers: villagers hauling salt sacks up the deck
+// toward the rising district, a goat cart among them — the road
+// the hero races on is a road other people use, at three depths.
+function drawCausewayWalkers(ctx, state, w, h, t) {
+  if (!state.forkNear) return;
+  const walkers = [
+    [0.500, 0.575, 40, '#31556e'], [0.540, 0.615, 50, '#743126'],
+    [0.468, 0.665, 62, '#4a5a34'], [0.448, 0.745, 76, '#7a6a2e'],
+  ];
+  walkers.forEach(([fx, fy, s, coat], i) => {
+    const bob = Math.abs(Math.sin(t * 5 + i * 1.9)) * s * 0.05;
+    const x = w * fx, y = h * fy - bob;
+    ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = '#3d2c16';
+    ctx.beginPath(); ctx.ellipse(x + s * 0.2, h * fy + 3, s * 0.5, s * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.restore();
+    const swing = Math.sin(t * 5 + i * 1.9) * 0.5;
+    ctx.save(); ctx.strokeStyle = '#3d2c16'; ctx.lineWidth = Math.max(2, s * 0.10); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y - s * 0.42); ctx.lineTo(x + swing * s * 0.3, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y - s * 0.42); ctx.lineTo(x - swing * s * 0.3, y); ctx.stroke();
+    ctx.restore();
+    blob(ctx, x, y - s * 0.62, s * 0.22, s * 0.30, [coat], 31200 + i * 11, 14, 0.08);
+    blob(ctx, x + s * 0.03, y - s * 1.0, s * 0.14, s * 0.15, ['#c98d64'], 31220 + i * 11, 10, 0);
+    shape(ctx, [[x - s*0.24, y - s*1.10], [x + s*0.28, y - s*1.12], [x + s*0.24, y - s*1.04], [x - s*0.20, y - s*1.03]],
+      ['#e8d9b0'], 31240 + i, 8, 0); // salt hat, same as the hero's
+    if (i % 2 === 0) // salt sack on the shoulder
+      blob(ctx, x - s * 0.26, y - s * 0.78, s * 0.20, s * 0.24, ['#e8dcc0', '#d9c28c'], 31260 + i, 12, 0.3);
+  });
+  // goat cart mid-deck: two goats, sacks, driver walking beside
+  const gx = w * 0.585, gy = h * 0.795, gs = 78;
+  ctx.save(); ctx.strokeStyle = '#5d4326'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(gx - gs * 0.32, gy - gs * 0.16, gs * 0.17, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(gx + gs * 0.30, gy - gs * 0.16, gs * 0.17, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  shape(ctx, [[gx - gs*0.52, gy - gs*0.30], [gx + gs*0.52, gy - gs*0.34],
+    [gx + gs*0.44, gy - gs*0.62], [gx - gs*0.44, gy - gs*0.60]],
+    ['#8a653c', '#75522f'], 31300, 24, 0);
+  for (let i = 0; i < 3; i++)
+    blob(ctx, gx - gs * 0.28 + i * gs * 0.28, gy - gs * 0.66, gs * 0.17, gs * 0.15,
+      ['#e8dcc0', '#d9c28c'], 31310 + i * 7, 12, 0.2);
+  for (const off of [0.78, 1.18]) {
+    const x = gx + gs * off, y = gy - Math.abs(Math.sin(t * 6 + off * 9)) * 3;
+    blob(ctx, x, y - gs * 0.34, gs * 0.26, gs * 0.17, ['#e8e0cc', '#cfc0a0'], 31330 + off * 10, 14, 0);
+    blob(ctx, x + gs * 0.30, y - gs * 0.50, gs * 0.11, gs * 0.12, ['#e8e0cc'], 31340 + off * 10, 10, 0);
+    ctx.save(); ctx.strokeStyle = '#8a7a5c'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + gs * 0.32, y - gs * 0.58);
+    ctx.quadraticCurveTo(x + gs * 0.22, y - gs * 0.74, x + gs * 0.10, y - gs * 0.72); ctx.stroke();
+    ctx.strokeStyle = '#6e5c40'; ctx.lineWidth = 3;
+    for (const lx of [-0.16, 0.16]) {
+      ctx.beginPath(); ctx.moveTo(x + gs * lx, y - gs * 0.22); ctx.lineTo(x + gs * lx, y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 export function renderWorld(ctx, state, w = 1024, h = 640) {
   const { cam, sled, beacons, storm, rival, wind, t, fork, heroScale, stormClose } = state;
   drawSky(ctx, w, cam.horizon, t, state.phase);
@@ -512,6 +623,8 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
     if (P.tint !== 'rgba(0,0,0,0)') { ctx.fillStyle = P.tint; ctx.fillRect(0, 0, w, h); } }
   // v11 horizon pull: distance-labelled landmarks + weather boards
   // standing in the pan, crisp over the storm wash
+  drawSaltCranes(ctx, state, w, h, t);
+  drawCausewayWalkers(ctx, state, w, h, t);
   drawVessaAhead(ctx, state, w, h, t);
   drawWaymarks(ctx, state, w);
   gulls(ctx, w * 0.62, 118, 11, t, 424);

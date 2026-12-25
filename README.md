@@ -4,7 +4,12 @@
 [![make.fun rank](https://make.fun/badge/best-open-world-game-20261224-0000/Abkhas/ow-glassflat-vm-20261225/rank.svg)](https://make.fun/c/best-open-world-game-20261224-0000)
 [![make.fun reward](https://make.fun/badge/best-open-world-game-20261224-0000/Abkhas/ow-glassflat-vm-20261225/reward.svg)](https://make.fun/c/best-open-world-game-20261224-0000)
 
-Sail a wind-sled across a vast salt-glass desert and raise its land.
+Raise Northroad and hold 7 of 9 districts before the storm wall
+passes. Sail a wind-sled across a vast salt-glass desert and raise
+its land — raised land stays raised, and every route across it
+reprices. Salt cranes wade the Glintwater shallows, villagers haul
+sacks up the causeway beside goat carts, and the runner carries the
+lens crank on their back under a wide salt hat.
 Every one of the 9 storm beacons anchors a district of the flat:
 dark, the district lies sunken 12 m down as a grey cracked basin
 that drags your runners and cracks your hull; haul the lens crank
