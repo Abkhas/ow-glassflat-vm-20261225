@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
-// hud.js — v9 declutter HUD: one 42px top strip, one counts line,
-// one big priced decision ribbon. Five text blocks on the cover at
-// most; the world (rising district, sunken flanks, storm) carries
-// the rest. No task pill beside the ribbon, no controls line.
+// hud.js — v18 declutter HUD: one 42px top strip (giant hold counter,
+// storm clock, hull loss) and one big priced decision ribbon. No
+// counts line — scale lives in the title and the world itself; the
+// journey (foreground sled, converging causeway, hazed districts)
+// carries the cover. No task pill beside the ribbon, no controls line.
 // No minimap panel (the etched chart proves the map), no stat cards.
 import { blob, PAL } from './brushSprites.js';
 import { COUNTS, WORLD_KM2, DISTRICTS, ROUTES_PER_DISTRICT } from './data.js';
@@ -47,24 +48,6 @@ export function drawHud(ctx, state, w) {
   ctx.fillText(`${Math.round(sled.hull)}%`, 852, 23);
   ctx.font = '700 13px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
   ctx.fillText('HULL', 930, 23);
-  // scale counts: bare giant text over the sky, cream halo, no box
-  ctx.save();
-  const dark = state.phase === 'dusk' || state.phase === 'storm';
-  ctx.shadowColor = dark ? 'rgba(20,16,40,0.95)' : 'rgba(244,236,216,0.95)'; ctx.shadowBlur = 6;
-  const counts = [
-    [String(COUNTS.landmarks), 'LANDMARKS'], [String(COUNTS.tasks), 'TASKS'],
-    [String(COUNTS.routes), 'ROUTES'], [`${WORLD_KM2} km²`, 'FLAT'],
-  ];
-  let cx = 18;
-  for (const [num, label] of counts) {
-    ctx.font = '900 27px Georgia, serif'; ctx.fillStyle = dark ? '#ffd98a' : '#5a3d16';
-    ctx.fillText(num, cx, 66);
-    const nw = ctx.measureText(num).width;
-    ctx.font = '800 13.5px Georgia, serif'; ctx.fillStyle = dark ? '#f4ecd8' : '#6e5326';
-    ctx.fillText(label, cx + nw + 6, 66);
-    cx += nw + ctx.measureText(label).width + 22;
-  }
-  ctx.restore();
   // task pill: one line, named loss + end-state stake
   const cranking = beacons.find((b) => b.crank > 0 && !b.lit);
   const next = beacons.find((b) => !b.lit && !b.darkened);

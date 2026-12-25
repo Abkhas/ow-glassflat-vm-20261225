@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
-// renderWorld.js — scene composition: dithered sky bands, five parallax
-// ranges each paler with distance, low sun, perspective pan, entities
-// painter-sorted by depth, storm wall eating the west, hero sled large
-// in the foreground. Scene ~70% of frame; HUD stays slim.
+// renderWorld.js — v18 depth/traversal composition: dithered sky bands,
+// five parallax ranges each paler with distance, atmospheric haze veils
+// over the far districts, a wide near causeway deck converging to one
+// vanishing point, entities painter-sorted by depth, storm wall eating
+// the west, and the hero sled cropped large in the near foreground so
+// near:far scale contrast reads at a glance. Scene ~85% of frame.
 import { project, hazeAt, mixHex, seeded } from './projection.js';
 import { stroke, blob, shape, beaconTower, tent, cart, markerPost, ruinArch, gulls, PAL } from './brushSprites.js';
 import { drawGround, drawFork, drawPools } from './glassPan.js';
@@ -142,13 +144,13 @@ function drawPlume(ctx, state, w, h) {
 // the midground read as distance travelled at speed.
 function drawForeground(ctx, state, w, h, t) {
   const rnd = seeded(31337);
-  for (const [bx, flip] of [[6, 1], [w - 4, -1]]) {
-    for (let i = 0; i < 34; i++) {
-      const x0 = bx + flip * rnd() * 92;
-      const hh = 90 + rnd() * 190;
+  for (const [bx, flip, hScale] of [[6, 1, 1], [w - 4, -1, 0.55]]) {
+    for (let i = 0; i < 46; i++) {
+      const x0 = bx + flip * rnd() * 138;
+      const hh = (150 + rnd() * 250) * hScale;
       const lean = flip * (0.22 + rnd() * 0.3) + Math.sin(t * 2 + i) * 0.02;
-      stroke(ctx, x0, h + 6, hh, -Math.PI / 2 + lean, 3.4 + rnd() * 5.2,
-        i % 3 ? 'rgba(52,64,38,0.92)' : 'rgba(74,84,44,0.9)', rnd, 0.96);
+      stroke(ctx, x0, h + 6, hh, -Math.PI / 2 + lean, 4.6 + rnd() * 7.0,
+        i % 3 ? 'rgba(38,48,28,0.97)' : 'rgba(58,68,36,0.95)', rnd, 0.98);
       if (i % 4 === 0) // seed head
         blob(ctx, x0 + Math.sin(lean) * hh, h + 6 - Math.cos(lean) * hh, 5, 13,
           ['rgba(122,96,52,0.95)'], 600 + i, 8, lean);
@@ -175,8 +177,8 @@ function drawForeground(ctx, state, w, h, t) {
 // travelled world, not a panel.
 function drawCauseway(ctx, state, w, h, t) {
   const horizon = state.cam.horizon;
-  const vx = w * 0.505, vy = horizon + 26;
-  const bl = w * 0.44, br = w * 0.665, by = h + 6;
+  const vx = w * 0.53, vy = horizon + 18;
+  const bl = w * 0.335, br = w * 0.745, by = h + 6;
   const rnd = seeded(20261226);
   // route ribbons on the ground, under the causeway deck
   const ribbon = (pts, col, wid) => {
@@ -190,8 +192,8 @@ function drawCauseway(ctx, state, w, h, t) {
     }
     ctx.restore();
   };
-  ribbon([[w*0.36,h-30],[w*0.33,470],[w*0.30,392],[w*0.33,318],[w*0.40,262],[vx-14,vy+6]], '#2e8a9a', 26);
-  ribbon([[w*0.72,h-36],[w*0.78,462],[w*0.80,384],[w*0.74,312],[w*0.63,258],[vx+16,vy+6]], '#c9d4dc', 22);
+  ribbon([[w*0.30,h-24],[w*0.27,468],[w*0.27,390],[w*0.32,316],[w*0.42,258],[vx-14,vy+6]], '#2e8a9a', 30);
+  ribbon([[w*0.78,h-28],[w*0.83,460],[w*0.83,382],[w*0.76,310],[w*0.64,254],[vx+16,vy+6]], '#c9d4dc', 26);
   // causeway deck trapezoid
   shape(ctx, [[bl, by], [br, by], [vx + 22, vy], [vx - 22, vy]],
     ['#8a653c', '#75522f', '#96703f'], 20261227, 60, 0);
@@ -235,63 +237,29 @@ function drawCauseway(ctx, state, w, h, t) {
     ctx.stroke();
   }
   ctx.restore();
-  // v17 healed scar: where the runners broke the crust on earlier
-  // passes the flat has healed OVER it but never regrown — a pale,
-  // regrowth-free strip hugging the LEFT edge of the deck only, its
-  // thin dark seam the old water line sealed under salt. Permanent
-  // consequence of travel, kept off-centre so the travelled deck,
-  // amber ramp dashes and rival ahead stay the living centre.
-  {
-    const sw0 = (br - bl) * 0.21;
-    const grad = ctx.createLinearGradient(0, by, 0, vy);
-    grad.addColorStop(0, 'rgba(238,226,196,0.92)');
-    grad.addColorStop(0.6, 'rgba(226,208,168,0.85)');
-    grad.addColorStop(1, 'rgba(255,199,120,0.70)');
-    ctx.save(); ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(bl + 3, by); ctx.lineTo(bl + 3 + sw0, by);
-    ctx.lineTo(vx - 13, vy); ctx.lineTo(vx - 21, vy);
-    ctx.closePath(); ctx.fill();
-    // sealed seam: one thin dark line inside the scar, no foam,
-    // no open water — healed shut, and nothing grows back over it
-    ctx.strokeStyle = 'rgba(24,70,80,0.84)'; ctx.lineCap = 'round';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(bl + 3 + sw0 * 0.55, by); ctx.lineTo(vx - 17, vy);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(120,92,52,0.55)'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(bl + 3 + sw0, by); ctx.lineTo(vx - 13, vy);
-    ctx.stroke();
-    ctx.restore();
-    // bare dark patches sealed inside the scar — the regrowth-free
-    // ground itself, flush with the deck, shrinking with distance
-    for (let i = 0; i < 6; i++) {
-      const v = Math.pow((i + 0.5) / 6, 1.5);
-      const y = by + (vy - by) * v;
-      const sc = 1 - v * 0.9;
-      const cxp = bl + 3 + sw0 * 0.5 + (vx - 17 - (bl + 3 + sw0 * 0.5)) * v;
-      blob(ctx, cxp, y, 15 * sc, 5.5 * sc,
-        ['rgba(74,58,38,0.85)', 'rgba(58,72,66,0.85)'], 20261261 + i, 10, 0);
-    }
-    // flat salt flakes shed along the scar's inner edge only,
-    // lying flush (healed), shrinking to the vanishing point
-    for (let i = 0; i < 8; i++) {
-      const v = Math.pow(i / 7, 1.5);
-      const y = by + (vy - by) * v;
-      const sc = 1 - v * 0.9;
-      const ex = bl + 3 + sw0 + (vx - 13 - (bl + 3 + sw0)) * v;
-      const fw = 44 * sc, fh = 12 * sc;
-      shape(ctx, [[ex, y], [ex + fw, y - fh * 0.4],
-        [ex + fw * 0.7, y - fh], [ex + fw * 0.15, y - fh * 0.75]],
-        ['#f4ecd8', '#e3d3a8'], 20261251 + i, 8, 0);
-    }
+  // twin runner grooves worn into the near deck, converging with it:
+  // the travelled surface itself, not an empty brown wedge
+  ctx.save(); ctx.lineCap = 'round';
+  for (const f of [0.30, 0.44, 0.58, 0.72]) {
+    const xb = bl + (br - bl) * f, xv = vx - 22 + 44 * f;
+    ctx.strokeStyle = 'rgba(52,36,18,0.55)';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(xb, by); ctx.lineTo(xv, vy + 10); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,240,205,0.35)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(xb + 6, by); ctx.lineTo(xv + 2, vy + 10); ctx.stroke();
   }
-  // edge posts with pennants, shrinking into the distance; the five
-  // nearest carry LIT amber lanterns, the four beyond stay dark —
-  // 5/9 beacons held, read off the road itself, no panel needed
-  for (let i = 0; i < 9; i++) {
-    const v = Math.pow(i / 8, 1.45);
+  const dg = ctx.createLinearGradient(0, h * 0.62, 0, h);
+  dg.addColorStop(0, 'rgba(40,26,12,0)');
+  dg.addColorStop(1, 'rgba(40,26,12,0.34)');
+  ctx.fillStyle = dg;
+  ctx.beginPath();
+  ctx.moveTo(bl, by); ctx.lineTo(br, by); ctx.lineTo(vx + 22, vy); ctx.lineTo(vx - 22, vy);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // edge posts with pennants, shrinking into the distance
+  for (let i = 0; i < 7; i++) {
+    const v = Math.pow(i / 6, 1.45);
     const y = (h - 60) + (vy + 8 - (h - 60)) * v;
     const lx = bl - 14 + (vx - 34 - (bl - 14)) * v;
     const rx = br + 14 + (vx + 34 - (br + 14)) * v;
@@ -301,19 +269,6 @@ function drawCauseway(ctx, state, w, h, t) {
       const fl = ph * 0.55;
       shape(ctx, [[x, y - ph], [x - fl, y - ph + ph * 0.10 + Math.sin(t * 7 + i) * 2],
         [x, y - ph + ph * 0.24]], [i % 2 ? '#b8442e' : '#e8b44d'], 20261228 + i, 8, 0);
-      // lantern globe under the pennant: lit amber on the held
-      // stretch (nearest five), cold dark glass beyond it
-      const lr = Math.max(2.6, 15 * (1 - v * 0.85));
-      if (i < 5) {
-        const halo = ctx.createRadialGradient(x, y - ph * 0.62, 0, x, y - ph * 0.62, lr * 3.2);
-        halo.addColorStop(0, 'rgba(255,201,102,0.55)');
-        halo.addColorStop(1, 'rgba(255,201,102,0)');
-        ctx.save(); ctx.fillStyle = halo;
-        ctx.beginPath(); ctx.arc(x, y - ph * 0.62, lr * 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-        blob(ctx, x, y - ph * 0.62, lr, lr * 1.15, ['#ffd98a', '#ffb84d'], 20261240 + i, 12, 0);
-      } else {
-        blob(ctx, x, y - ph * 0.62, lr, lr * 1.15, ['#4a5560', '#39424c'], 20261240 + i, 12, 0);
-      }
     }
   }
 }
@@ -324,7 +279,7 @@ function drawCauseway(ctx, state, w, h, t) {
 function drawHorizonStack(ctx, state, w, t) {
   const hy = state.cam.horizon + 20;
   ctx.save();
-  ctx.fillStyle = 'rgba(82,100,120,0.72)';
+  ctx.fillStyle = 'rgba(96,114,134,0.52)';
   // salt arch west
   ctx.beginPath();
   ctx.moveTo(w * 0.248, hy); ctx.lineTo(w * 0.248, hy - 68);
@@ -353,7 +308,7 @@ function drawHorizonStack(ctx, state, w, t) {
 // Her wake twin tracks run back down the deck toward the camera.
 function drawVessaAhead(ctx, state, w, h, t) {
   if (!state.forkNear) return;
-  const vx = w * 0.578, vy = h * 0.632, s = 94;
+  const vx = w * 0.568, vy = h * 0.578, s = 74;
   const rnd = seeded(20261229);
   // twin runner tracks from her sled back toward the hero
   ctx.save(); ctx.lineCap = 'round';
@@ -381,6 +336,25 @@ function drawVessaAhead(ctx, state, w, h, t) {
     ['#b8442e', '#9a3826'], 20261230, 10, 0);
 }
 
+// v18 atmospheric depth: three haze veils laid over the far flat,
+// strongest at the horizon and gone by mid-frame, so background
+// districts sit visibly smaller and paler behind the travelled deck
+// while the near foreground stays dark and saturated.
+function drawHazeVeils(ctx, state, w, h) {
+  const horizon = state.cam.horizon;
+  const warm = state.phase === 'dusk' ? '120,96,128' : '232,214,178';
+  const g = ctx.createLinearGradient(0, horizon - 46, 0, horizon + 168);
+  g.addColorStop(0, `rgba(${warm},0.52)`);
+  g.addColorStop(0.45, `rgba(${warm},0.26)`);
+  g.addColorStop(1, `rgba(${warm},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, horizon - 46, w, 214);
+  for (const [dy, a, hh] of [[6, 0.16, 26], [52, 0.10, 34], [112, 0.05, 44]]) {
+    ctx.fillStyle = `rgba(${warm},${a})`;
+    ctx.fillRect(0, horizon + dy, w, hh);
+  }
+}
+
 export function renderWorld(ctx, state, w = 1024, h = 640) {
   const { cam, sled, beacons, storm, rival, wind, t, fork, heroScale, stormClose } = state;
   drawSky(ctx, w, cam.horizon, t, state.phase);
@@ -393,6 +367,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // permanent height every relight adds to the flat
   drawDistricts(ctx, cam, w, t, beacons, state.phase);
   drawCauseway(ctx, state, w, h, t);
+  drawHazeVeils(ctx, state, w, h);
   if (fork) drawFork(ctx, cam, fork, t);
   gustStreaks(ctx, w, cam.horizon, t, wind.strength);
   drawWake(ctx, state, w, h);

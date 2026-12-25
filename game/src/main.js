@@ -38,7 +38,7 @@ function freshState() {
     ],
     fork: { x: 1120, y: 1210 }, found: new Set(), prevTerrain: 'pan',
     ferry: { x: 880, y: tideCenterY(880) },
-    heroX: 238, heroY: 620, heroScale: 190, stormClose: 0.22,
+    heroX: 205, heroY: 640, heroScale: 252, stormClose: 0.22,
     phase: 'dawn', tideLevel: 0.15, spray: false, foreCliff: null,
     glintBeacon: 6, forkNear: true, seed: 1,
   };
@@ -84,7 +84,7 @@ function applyShot(n) {
     state.glintBeacon = 6;
     state.phase = 'dawn'; state.tideLevel = 0.55; state.spray = false;
     state.foreCliff = 'climb';
-    state.heroX = 228; state.heroY = 620; state.heroScale = 210;
+    state.heroX = 206; state.heroY = 646; state.heroScale = 284;
     state.trail = [{x:820,y:420},{x:930,y:640},{x:1010,y:880},{x:1080,y:1080},{x:1120,y:1240}];
   } else if (n === '2') {
     // CHART: six districts raised green with heights, three sunken
@@ -197,7 +197,7 @@ function step(dt) {
   state.cam.x += ((state.sled.x + Math.sin(state.sled.heading) * la * 0.35) - state.cam.x) * Math.min(1, dt * 2.4);
   state.cam.y += ((state.sled.y + Math.cos(state.sled.heading) * la * 0.35) - state.cam.y) * Math.min(1, dt * 2.4);
   state.cam.heading += (state.sled.heading - state.cam.heading) * Math.min(1, dt * 2.2);
-  state.heroX = 238 + Math.sin(state.t * 1.3) * 4;
+  state.heroX = 205 + Math.sin(state.t * 1.3) * 4;
   // fork proximity for the priced ribbon
   state.forkNear = CROSSINGS.some((c) => Math.hypot(c.x - state.sled.x, c.y - state.sled.y) < 330)
     || Math.hypot(state.fork.x - state.sled.x, state.fork.y - state.sled.y) < 420;
