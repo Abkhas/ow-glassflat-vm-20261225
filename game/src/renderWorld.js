@@ -167,16 +167,131 @@ function drawForeground(ctx, state, w, h, t) {
     ['#b8442e', '#9a3826'], 717, 26, 0);
 }
 
+// v12 traversal depth: a plank causeway converging from the near
+// foreground to the horizon vanishing point, edge posts shrinking
+// with distance, and the three priced routes painted on the ground
+// itself — amber ramp up the causeway, teal ford through the tide
+// channel west, pale ridge east — so the choice is read off the
+// travelled world, not a panel.
+function drawCauseway(ctx, state, w, h, t) {
+  const horizon = state.cam.horizon;
+  const vx = w * 0.505, vy = horizon + 26;
+  const bl = w * 0.44, br = w * 0.665, by = h + 6;
+  const rnd = seeded(20261226);
+  // route ribbons on the ground, under the causeway deck
+  const ribbon = (pts, col, wid) => {
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let i = 0; i < pts.length - 1; i++) {
+      const v = i / (pts.length - 1);
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.55 - v * 0.3;
+      ctx.lineWidth = wid * (1 - v * 0.82);
+      ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]);
+      ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
+    }
+    ctx.restore();
+  };
+  ribbon([[w*0.36,h-30],[w*0.33,470],[w*0.30,392],[w*0.33,318],[w*0.40,262],[vx-14,vy+6]], '#2e8a9a', 26);
+  ribbon([[w*0.72,h-36],[w*0.78,462],[w*0.80,384],[w*0.74,312],[w*0.63,258],[vx+16,vy+6]], '#c9d4dc', 22);
+  // causeway deck trapezoid
+  shape(ctx, [[bl, by], [br, by], [vx + 22, vy], [vx - 22, vy]],
+    ['#8a653c', '#75522f', '#96703f'], 20261227, 60, 0);
+  // longitudinal plank strips converging, alternating tones
+  for (let i = 0; i < 5; i++) {
+    const f0 = i / 5, f1 = (i + 1) / 5;
+    ctx.save(); ctx.globalAlpha = i % 2 ? 0.16 : 0.05;
+    ctx.fillStyle = i % 2 ? '#5d4326' : '#f0d9a0';
+    ctx.beginPath();
+    ctx.moveTo(bl + (br - bl) * f0, by); ctx.lineTo(bl + (br - bl) * f1, by);
+    ctx.lineTo(vx + 22 - 44 * (1 - f1), vy); ctx.lineTo(vx + 22 - 44 * (1 - f0), vy);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  // edge rails: two converging lines the eye rides to the horizon
+  ctx.save(); ctx.lineCap = 'round';
+  for (const [xb, xv] of [[bl, vx - 22], [br, vx + 22]]) {
+    ctx.strokeStyle = 'rgba(61,44,24,0.9)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(xb, by); ctx.lineTo(xv, vy); ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,217,160,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xb + 4, by); ctx.lineTo(xv + 2, vy); ctx.stroke();
+  }
+  ctx.restore();
+  // plank seams, spacing compressing to the vanishing point
+  ctx.save(); ctx.lineCap = 'round';
+  for (let i = 1; i <= 16; i++) {
+    const v = Math.pow(i / 16, 1.65);
+    const y = by + (vy - by) * v;
+    const lx = bl + (vx - 22 - bl) * v, rx = br + (vx + 22 - br) * v;
+    ctx.strokeStyle = 'rgba(61,44,24,0.65)';
+    ctx.lineWidth = Math.max(1, 5 * (1 - v));
+    ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(rx, y); ctx.stroke();
+  }
+  // amber centre dashes: the ramp route, painted on the deck
+  for (let i = 0; i < 9; i++) {
+    const v0 = Math.pow(i / 9, 1.5), v1 = Math.pow((i + 0.55) / 9, 1.5);
+    ctx.strokeStyle = 'rgba(255,207,125,0.9)';
+    ctx.lineWidth = Math.max(1.2, 9 * (1 - v0));
+    ctx.beginPath();
+    ctx.moveTo((bl + br) / 2 + (vx - (bl + br) / 2) * v0, by + (vy - by) * v0);
+    ctx.lineTo((bl + br) / 2 + (vx - (bl + br) / 2) * v1, by + (vy - by) * v1);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // edge posts with pennants, shrinking into the distance
+  for (let i = 0; i < 7; i++) {
+    const v = Math.pow(i / 6, 1.45);
+    const y = (h - 60) + (vy + 8 - (h - 60)) * v;
+    const lx = bl - 14 + (vx - 34 - (bl - 14)) * v;
+    const rx = br + 14 + (vx + 34 - (br + 14)) * v;
+    const ph = 92 * (1 - v * 0.88);
+    for (const x of [lx, rx]) {
+      stroke(ctx, x, y, ph, -Math.PI / 2, Math.max(1.4, 6 * (1 - v)), '#5d4326', rnd, 1);
+      const fl = ph * 0.55;
+      shape(ctx, [[x, y - ph], [x - fl, y - ph + ph * 0.10 + Math.sin(t * 7 + i) * 2],
+        [x, y - ph + ph * 0.24]], [i % 2 ? '#b8442e' : '#e8b44d'], 20261228 + i, 8, 0);
+    }
+  }
+}
+
+// v12 horizon stack: named-scale landmarks silhouetted on the horizon
+// — salt arch, obelisk, cistern dome — hazed blue-grey so the flat
+// reads as a world crossed toward things, not a backdrop.
+function drawHorizonStack(ctx, state, w, t) {
+  const hy = state.cam.horizon + 20;
+  ctx.save();
+  ctx.fillStyle = 'rgba(82,100,120,0.72)';
+  // salt arch west
+  ctx.beginPath();
+  ctx.moveTo(w * 0.248, hy); ctx.lineTo(w * 0.248, hy - 68);
+  ctx.quadraticCurveTo(w * 0.295, hy - 100, w * 0.342, hy - 68);
+  ctx.lineTo(w * 0.342, hy); ctx.lineTo(w * 0.320, hy);
+  ctx.lineTo(w * 0.320, hy - 52);
+  ctx.quadraticCurveTo(w * 0.295, hy - 76, w * 0.270, hy - 52);
+  ctx.lineTo(w * 0.270, hy); ctx.closePath(); ctx.fill();
+  // obelisk east of the vanishing point
+  ctx.beginPath();
+  ctx.moveTo(w * 0.668, hy); ctx.lineTo(w * 0.674, hy - 112);
+  ctx.lineTo(w * 0.680, hy - 124); ctx.lineTo(w * 0.686, hy - 112);
+  ctx.lineTo(w * 0.692, hy); ctx.closePath(); ctx.fill();
+  // cistern dome far east
+  ctx.beginPath();
+  ctx.moveTo(w * 0.795, hy);
+  ctx.quadraticCurveTo(w * 0.825, hy - 46, w * 0.855, hy);
+  ctx.closePath(); ctx.fill();
+  ctx.fillRect(w * 0.822, hy - 52, 5, 12);
+  ctx.restore();
+}
+
 export function renderWorld(ctx, state, w = 1024, h = 640) {
   const { cam, sled, beacons, storm, rival, wind, t, fork, heroScale, stormClose } = state;
   drawSky(ctx, w, cam.horizon, t, state.phase);
   drawRanges(ctx, w, cam.horizon, cam);
+  drawHorizonStack(ctx, state, w, t);
   drawGround(ctx, cam, w, h);
   drawPools(ctx, cam, w, t);
   drawTide(ctx, cam, w, t, state.tideLevel || 0);
   // beacon districts: raised cliff plateaus and sunken basins, the
   // permanent height every relight adds to the flat
   drawDistricts(ctx, cam, w, t, beacons, state.phase);
+  drawCauseway(ctx, state, w, h, t);
   if (fork) drawFork(ctx, cam, fork, t);
   gustStreaks(ctx, w, cam.horizon, t, wind.strength);
   drawWake(ctx, state, w, h);

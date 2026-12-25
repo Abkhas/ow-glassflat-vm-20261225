@@ -168,16 +168,16 @@ function drawCauseway(ctx, cam, w, level = 0) {
       stroke(ctx, gl.x, gl.y, gh, -Math.PI / 2, Math.max(2, gh * 0.05), '#5d4326', rnd, 1);
       stroke(ctx, gr.x, gr.y, gh, -Math.PI / 2, Math.max(2, gh * 0.05), '#5d4326', rnd, 1);
       stroke(ctx, gl.x, gl.y - gh, gr.x - gl.x, 0, Math.max(2, gh * 0.045), '#6e4f30', rnd, 1);
-      // banner board with the toll, readable in-world
-      const bw = Math.min(gr.x - gl.x, 330), bh = gh * 0.30;
+      // v12: no toll text bar — hanging salt sacks + pennants mark
+      // the gate; the price lives in the decision ribbon alone
       const bcx = (gl.x + gr.x) / 2;
-      shape(ctx, [[bcx - bw / 2, gl.y - gh + 2], [bcx + bw / 2, gl.y - gh + 2],
-        [bcx + bw / 2, gl.y - gh + bh], [bcx - bw / 2, gl.y - gh + bh]],
-        ['#2e7386', '#25616f'], 5151, 16, 0);
-      ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8';
-      ctx.font = `900 ${Math.max(10, bh * 0.52)}px Georgia, serif`;
-      ctx.fillText('TIDE TOLL · 12 SALT', bcx, gl.y - gh + bh * 0.68);
-      ctx.restore();
+      const bw = Math.min(gr.x - gl.x, 330), bh = gh * 0.30;
+      for (let i = 0; i < 7; i++) {
+        const fx = bcx - bw / 2 + (i / 6) * bw;
+        shape(ctx, [[fx, gl.y - gh + 2], [fx + bw * 0.09, gl.y - gh + 2],
+          [fx + bw * 0.045, gl.y - gh + bh * 0.9]],
+          [['#b8442e', '#e8b44d', '#2e7386'][i % 3]], 5151 + i, 8, 0);
+      }
       // hanging salt sacks
       for (const f of [0.22, 0.78]) {
         const sx = bcx - bw / 2 + bw * f;

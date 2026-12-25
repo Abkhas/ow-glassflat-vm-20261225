@@ -7,7 +7,7 @@
 // stand in the pan itself — wind trim and tide fall, read off live
 // state — and a salt-market row of stalls, crates and buyers fills
 // the mid-pan with inhabited systems density. Labels stay sparse:
-// at most six, spread across the frame, none over the HUD ribbon.
+// at most THREE, large, spread across depths, none over the HUD ribbon (v12 declutter).
 import { project, hazeAt, seeded } from './projection.js';
 import { stroke, blob, shape, tent } from './brushSprites.js';
 import { BEACONS, RUINS, VILLAGES, TOLLHOUSES, CROSSINGS, WORLD } from './data.js';
@@ -108,24 +108,36 @@ export function drawWaymarks(ctx, state, w = 1024) {
     .filter((c) => c && c.p.ahead > 170 && c.p.ahead < 2450
       && c.p.x > 64 && c.p.x < w - 64 && c.p.y > 96 && c.p.y < 512)
     .sort((a, b) => (a.pri - b.pri) || (a.p.ahead - b.p.ahead));
-  for (const pass of [0, 1]) {
+  // v12: exactly one label per depth band — near village/toll,
+  // mid dark beacon, far dark beacon — a distance stack, not a crowd
+  const bands = [
+    (c) => c.p.ahead < 900 && c.pri >= 1 && c.pri <= 4,
+    (c) => c.pri === 0 && c.p.ahead >= 900 && c.p.ahead < 1400,
+    (c) => c.pri === 0 && c.p.ahead >= 1400,
+  ];
+  for (const inBand of bands) {
+    const c = cands.find((q) => inBand(q)
+      && !placed.some((r) => Math.abs(r.p.x - q.p.x) < 225
+        && Math.abs(r.p.y - q.p.y) < 80));
+    if (c) placed.push(c);
+  }
+  if (placed.length < 3) { // fill from priority order if a band is empty
     for (const c of cands) {
-      if (placed.length >= 6) break;
-      if (pass === 0 && c.pri >= 5) continue; // crossings fill only
-      const clash = placed.some((q) => Math.abs(q.p.x - c.p.x) < 205
-        && Math.abs(q.p.y - c.p.y) < 58);
-      if (clash) continue;
+      if (placed.length >= 3) break;
+      if (placed.includes(c)) continue;
+      if (placed.some((q) => Math.abs(q.p.x - c.p.x) < 225
+        && Math.abs(q.p.y - c.p.y) < 80)) continue;
       placed.push(c);
     }
   }
   // stagger label heights across the frame so the names stack in
   // depth (near low, far high) instead of lining one horizon row
   placed.sort((a, b) => a.p.x - b.p.x);
-  placed.forEach((c, i) => { c.lift = [40, 92, 58, 118, 72, 44][i % 6]; });
+  placed.forEach((c, i) => { c.lift = [46, 104, 64][i % 3]; });
   // far labels first so near ones paint over their leader ticks
   placed.sort((a, b) => b.p.ahead - a.p.ahead);
   for (const c of placed) {
-    const size = Math.max(13, Math.min(18, 3400 / c.p.ahead + 11));
+    const size = Math.max(16, Math.min(21, 4200 / c.p.ahead + 13));
     const lift = c.lift || 48;
     const alpha = 1 - hazeAt(c.p.ahead) * 0.38;
     drawLabel(ctx, c.p.x, c.p.y - lift, c.p.y,
@@ -171,22 +183,35 @@ function signboard(ctx, p, s, head, sub, face, ink, seed) {
   ctx.restore();
 }
 
-// Wind + tide boards flanking the run: the two systems that reprice
-// every route, readable before the fork commits the sled.
+// v12: wind and tide shown by the world, not boards. A pennant pole
+// streams with the wind beside the causeway; a notched tide-gauge
+// stake stands in the channel with the waterline falling past its
+// bands. No text — the sail, scarf and gauge carry the systems.
 export function drawWeatherBoards(ctx, state, w = 1024) {
-  const { wind } = state;
-  const kn = Math.round(wind.strength * 17);
-  const trim = Math.round((wind.strength - 0.62) * 46);
-  const gustIn = Math.max(8, Math.round(46 - wind.gust * 26));
-  // planted foreground signs flanking the fork: wind west, tide east
-  signboard(ctx, { x: w * 0.385, y: 514 }, 40,
-    `WIND NW ${kn} kn`, `trim ${trim >= 0 ? '+' : ''}${trim}% · gust ${gustIn} s`,
-    '#e8d9b0', '#4a3418', 5150);
-  const falling = (state.tideLevel || 0) > 0.3;
-  signboard(ctx, { x: w * 0.828, y: 514 }, 40,
-    falling ? 'TIDE FALLING' : 'TIDE RISING',
-    falling ? 'ford −0.4 m in 12 min' : 'ford +0.4 m in 12 min',
-    '#bcd6da', '#1d4048', 6160);
+  const { wind, t } = state;
+  const rnd = seeded(5150);
+  // wind pennant, west of the causeway foreground
+  const px = w * 0.372, py = 512;
+  stroke(ctx, px, py, 118, -Math.PI / 2 + 0.04, 5, '#5d4326', rnd, 1);
+  const len = 52 + wind.strength * 46;
+  const pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const v = i / 6;
+    pts.push([px - 4 - v * len, py - 114 + Math.sin(t * 8 - v * 7) * 5 * v + v * 10]);
+  }
+  shape(ctx, [...pts, ...pts.slice().reverse().map(([x, y]) => [x, y + 15 * (1 - Math.abs(x - px) / (len + 1))])],
+    ['#e8b44d', '#d99a35'], 5153, 16, 0);
+  // tide gauge stake in the channel, east side: three bands, water
+  // line below the top band and falling (foam ring at the waterline)
+  const gx = w * 0.795, gy = 486;
+  stroke(ctx, gx, gy, 104, -Math.PI / 2, 6, '#4a3a22', rnd, 1);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = ['#b8442e', '#e8b44d', '#2e7386'][i];
+    ctx.fillRect(gx - 9, gy - 96 + i * 22, 18, 11);
+  }
+  ctx.save(); ctx.strokeStyle = 'rgba(240,250,248,0.9)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(gx, gy - 30, 30, 6, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
 }
 
 // Salt-market row: awning stalls, crate stacks, salt sacks and
@@ -241,17 +266,7 @@ export function drawSaltMarket(ctx, p, s, t, seed) {
       ['#e8dcc0', '#d9c28c'], seed + 31, 10, 0);
     blob(ctx, x - s * 0.55, baseY - s * 0.08, s * 0.14, s * 0.11,
       ['#d9c28c', '#c9b078'], seed + 37, 10, 0);
-    // price board nailed to the counter front
-    if (s > 30) {
-      ctx.fillStyle = 'rgba(244,236,216,0.94)';
-      const pw = s * 0.78, ph = s * 0.20;
-      ctx.fillRect(x - pw / 2, baseY - s * 0.30, pw, ph);
-      ctx.fillStyle = '#4a3418';
-      ctx.font = `900 ${Math.max(10, s * 0.19)}px Georgia, serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(st.sign, x, baseY - s * 0.20);
-    }
+    // v12: no price boards — goods and haggling carry the economy
     // keeper behind the counter
     blob(ctx, x + s * 0.18, baseY - s * 0.52, s * 0.11, s * 0.20,
       [st.awn], seed + 41, 10, 0.08);
