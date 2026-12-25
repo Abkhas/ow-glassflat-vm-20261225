@@ -9,7 +9,7 @@ import { seeded } from './projection.js';
 export function makeSled() {
   return {
     x: 1150, y: 1050, heading: 0, speed: 0, heel: 0, trim: 0.7,
-    hull: 62, stranded: false, walkX: 0, walkY: 0, spray: 0,
+    hull: 62, salt: 40, stranded: false, walkX: 0, walkY: 0, spray: 0,
   };
 }
 
@@ -29,7 +29,8 @@ export function stepSled(sled, input, wind, terrain, dt) {
   if (input.down) sled.trim = Math.max(0.1, sled.trim - 0.7 * dt);
   const rel = Math.cos(sled.heading - wind.dir);
   const drive = wind.strength * (0.35 + 0.65 * Math.max(0, rel)) * sled.trim;
-  const drag = terrain === 'ridge' ? 0.55 : 1;
+  const drag = terrain === 'ridge' ? 0.55 : terrain === 'tide' ? 0.34
+    : terrain === 'causeway' ? 1.02 : 1;
   const target = drive * 150 * drag;
   sled.speed += (target - sled.speed) * Math.min(1, dt * 0.8);
   sled.heel += ((wind.gust * sled.trim * 0.16) - sled.heel) * Math.min(1, dt * 3);

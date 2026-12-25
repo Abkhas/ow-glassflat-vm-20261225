@@ -5,11 +5,16 @@
 // vanishing area — ground texture that proves distance.
 import { project, hazeAt, mixHex, seeded } from './projection.js';
 import { stroke, PAL } from './brushSprites.js';
-import { POOLS } from './data.js';
+import { POOLS, tideCenterY, TIDE_HALF, CAUSEWAY_X } from './data.js';
 
 // Ridge road: a dark curving band running north along the east side,
 // plus spurs to each basin. Everything else is glass pan.
 export function terrainAt(x, y) {
+  // Glintwater tide band first: plank causeway at CAUSEWAY_X, else
+  // wading water that drags the runners and keeps the hull dry.
+  if (Math.abs(y - tideCenterY(x)) < TIDE_HALF) {
+    return Math.abs(x - CAUSEWAY_X) < 56 ? 'causeway' : 'tide';
+  }
   const ridgeX = 1750 + Math.sin(y * 0.0016) * 260;
   if (Math.abs(x - ridgeX) < 190) return 'ridge';
   const spurY = [700, 1650, 2550];

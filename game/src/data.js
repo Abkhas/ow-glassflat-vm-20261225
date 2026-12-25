@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // data.js — the flat itself: 9 beacons, 3 basins, 18 named crossings,
 // 12 buried ruins, 36 salt villages, 48 waystone shrines, 37 named
-// mirage pools, one storm wall. World units are 4 m; the flat runs
+// mirage pools, the Glintwater tide channel with 6 stilt tollhouses,
+// one storm wall. Two terrains: amber glass pan, teal tide. World units are 4 m; the flat runs
 // 2400 wide (west storm side to east ridge side) and 3200 deep
 // (south start shore to the north road) = 9.6 x 12.8 km, 123 km2.
 // Every count the title, sheet, README and HUD quote is computed
@@ -58,6 +59,22 @@ export const RUINS = [
 
 export const RIVAL = { name: 'Vessa', sail: '#c94f3d' };
 
+// The Glintwater tide: a flooded channel cutting east-west across the
+// flat between the south and middle basins. Every northbound route
+// crosses it — plank causeway (12 salt toll), pan ford (hull cracks),
+// or the ridge detour (storm gains). Centreline + half-width in units.
+export const TIDE_HALF = 190;
+export function tideCenterY(x) { return 1420 + Math.sin(x * 0.0009) * 70; }
+export const CAUSEWAY_X = 1180;
+export const TIDE_TOLL_SALT = 12;
+export const TOLLHOUSES = [
+  'Saltgate Tollhouse', 'Reedfoot Tollhouse', 'Glintwater Tollhouse',
+  'Causeway Tollhouse', 'Gullbank Tollhouse', 'Northford Tollhouse',
+].map((name, i) => {
+  const x = [300, 620, 940, CAUSEWAY_X, 1560, 1980][i];
+  return { name, x, y: tideCenterY(x) + TIDE_HALF + 40, toll: TIDE_TOLL_SALT };
+});
+
 // 36 salt villages: tent clusters that hire the runner. Names are
 // place-name compounds; positions are seeded across all 3 basins so
 // every horizon has inhabited depth, near and far.
@@ -98,6 +115,7 @@ export const LANDMARKS = [
   ...VILLAGES.map((v) => ({ ...v, kind: 'village' })),
   ...SHRINES.map((s) => ({ ...s, kind: 'shrine' })),
   ...POOLS.map((p) => ({ ...p, kind: 'pool' })),
+  ...TOLLHOUSES.map((p) => ({ ...p, kind: 'tollhouse' })),
 ];
 
 // Tasks: 5 errands per village (salt, lens oil, sail-mend, escort,
@@ -109,6 +127,7 @@ export const TASKS = [
   ...BEACONS.map((b) => `relight ${b.name}`),
   ...RUINS.map((r) => `patch hull at ${r.name}`),
   ...CROSSINGS.map((c) => `run ${c.name} pan or ridge`),
+  ...TOLLHOUSES.map((c) => `pay the tide toll at ${c.name}`),
 ];
 
 // Priced routes: each landmark prices a pan run (fast, hull cost) and
@@ -137,6 +156,7 @@ export const COUNTS = {
   beacons: BEACONS.length, basins: BASINS.length,
   crossings: CROSSINGS.length, ruins: RUINS.length,
   villages: VILLAGES.length, shrines: SHRINES.length,
-  pools: POOLS.length, landmarks: LANDMARKS.length,
+  pools: POOLS.length, tollhouses: TOLLHOUSES.length,
+  landmarks: LANDMARKS.length,
   tasks: TASKS.length, routes: ROUTES.length, stormWalls: 1,
 };

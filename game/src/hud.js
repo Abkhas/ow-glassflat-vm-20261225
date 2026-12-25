@@ -54,7 +54,7 @@ export function drawHud(ctx, state, w) {
   const task = sled.stranded
     ? 'STRANDED — walk to a beacon, hull patches wait at ruins'
     : next
-      ? `${next.name.split('·')[0].trim().toUpperCase()} DARK · storm wall ${fmtClock(storm.clock)} · lose the north road`
+      ? `${next.name.split('·')[0].trim().toUpperCase()} DARK · cross the tide · storm ${fmtClock(storm.clock)} takes the north road`
       : 'ALL BEACONS LIT — outrun the wall to the north road';
   ribbon(ctx, 14, 58, 596, 34, 'rgba(58,44,26,0.88)');
   ctx.fillStyle = '#ffe9bd'; ctx.font = '800 19.5px Georgia, serif';
@@ -74,22 +74,29 @@ export function drawHud(ctx, state, w) {
     ctx.fillText(label, cx + nw + 7, 117);
     cx += nw + ctx.measureText(label).width + 24;
   }
-  // priced decision ribbon at the fork
+  // priced decision ribbon at the tide: three ways over, giant numbers
   if (forkNear) {
-    const bx = 424, by = 538, bw = 586, bh = 90;
-    ribbon(ctx, bx, by, bw, bh, 'rgba(38,44,54,0.93)');
+    const bx = 330, by = 532, bw = 680, bh = 96;
+    ribbon(ctx, bx, by, bw, bh, 'rgba(38,44,54,0.94)');
     ctx.save(); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 3;
     ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6); ctx.restore();
+    const cols = [
+      ['CAUSEWAY 2:40', '\u221212 salt \u00b7 dry hull', '#9fd8dc'],
+      ['PAN FORD 4:10', '\u221218% hull \u00b7 fast', '#ffd98a'],
+      ['RIDGE 7:45', 'storm gains \u00b7 safe', '#bcd2e4'],
+    ];
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffd98a'; ctx.font = '900 23px Georgia, serif';
-    ctx.fillText('GLASS PAN 4:10 · −18% hull', bx + bw * 0.24, by + 30);
-    ctx.fillStyle = '#f4ecd8'; ctx.font = '900 24px Georgia, serif';
-    ctx.fillText('vs', bx + bw * 0.525, by + 30);
-    ctx.fillStyle = '#bcd2e4'; ctx.font = '900 24px Georgia, serif';
-    ctx.fillText('RIDGE ROAD 7:45', bx + bw * 0.765, by + 30);
-    ctx.font = '700 20px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
-    ctx.fillText('fast across the cracks', bx + bw * 0.24, by + 63);
-    ctx.fillText('storm gains · hull safe', bx + bw * 0.765, by + 63);
+    cols.forEach(([head, sub, col], i) => {
+      const cxp = bx + bw * (0.175 + i * 0.325);
+      ctx.fillStyle = col; ctx.font = '900 25px Georgia, serif';
+      ctx.fillText(head, cxp, by + 34);
+      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 20px Georgia, serif';
+      ctx.fillText(sub, cxp, by + 68);
+      if (i < 2) {
+        ctx.fillStyle = '#f4ecd8'; ctx.font = '900 22px Georgia, serif';
+        ctx.fillText('vs', bx + bw * (0.3375 + i * 0.325), by + 34);
+      }
+    });
     ctx.textAlign = 'left';
   }
   // minimap inset: beacons, storm edge, rival, player — same geometry

@@ -2,7 +2,7 @@
 // etchedChart.js — the map: an etched-glass chart whose basin, beacon
 // and ridge geometry matches the world at a glance. Ink appears only
 // where sailed; the storm edge is drawn where last seen.
-import { WORLD, BASINS, RUINS, VILLAGES, SHRINES, POOLS, ROUTES, LANDMARKS, COUNTS } from './data.js';
+import { WORLD, BASINS, RUINS, VILLAGES, SHRINES, POOLS, ROUTES, LANDMARKS, COUNTS, tideCenterY, TIDE_HALF, CAUSEWAY_X, TOLLHOUSES } from './data.js';
 import { stroke, blob, PAL } from './brushSprites.js';
 import { seeded } from './projection.js';
 
@@ -32,6 +32,29 @@ export function drawChart(ctx, state, w, h) {
     ctx.font = '700 17px Georgia, serif'; ctx.textAlign = 'center';
     ctx.fillText(b.name.toUpperCase(), sx(b.x), sy(b.y) + (b.ry / WORLD.d) * ph - 8);
   }
+  // Glintwater tide band across the flat + plank causeway + tollhouses
+  ctx.save();
+  ctx.beginPath();
+  for (let x = 0; x <= WORLD.w; x += 60) {
+    const y = sy(tideCenterY(x) + TIDE_HALF);
+    if (x === 0) ctx.moveTo(sx(x), y); else ctx.lineTo(sx(x), y);
+  }
+  for (let x = WORLD.w; x >= 0; x -= 60) ctx.lineTo(sx(x), sy(tideCenterY(x) - TIDE_HALF));
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(63,138,150,0.82)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(24,84,98,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+  // causeway deck crossing the band
+  ctx.strokeStyle = '#7a5a38'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(sx(CAUSEWAY_X), sy(tideCenterY(CAUSEWAY_X) - TIDE_HALF - 90));
+  ctx.lineTo(sx(CAUSEWAY_X), sy(tideCenterY(CAUSEWAY_X) + TIDE_HALF + 90));
+  ctx.stroke();
+  ctx.fillStyle = '#2e5e6e'; ctx.font = '800 14px Georgia, serif'; ctx.textAlign = 'left';
+  ctx.fillText('GLINTWATER TIDE', sx(120), sy(tideCenterY(120)) + 5);
+  for (const th of TOLLHOUSES) {
+    blob(ctx, sx(th.x), sy(th.y), 6, 6, ['#2e7386'], th.x, 8, 0);
+  }
+  ctx.restore();
   // ridge road matching world geometry
   ctx.save(); ctx.strokeStyle = 'rgba(110,80,46,0.9)'; ctx.lineWidth = 13; ctx.lineCap = 'round';
   ctx.beginPath();
@@ -130,6 +153,8 @@ export function drawChart(ctx, state, w, h) {
     'Red disc — Vessa lit it',
     'Hollow ring — still dark',
     'Crossed — storm took it',
+    'Teal band — Glintwater tide',
+    'Brown deck — causeway, 12 salt toll',
     'Brown band — ridge road',
     'Bright pan — fast, cracks hull',
     'Ochre wash — storm wall',

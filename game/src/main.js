@@ -13,7 +13,7 @@ import { makeRival, stepRival } from './rivalSled.js';
 import { renderWorld } from './renderWorld.js';
 import { drawChart } from './etchedChart.js';
 import { drawHud, fmtClock } from './hud.js';
-import { RUINS, CROSSINGS, LANDMARKS } from './data.js';
+import { RUINS, CROSSINGS, LANDMARKS, tideCenterY, TIDE_TOLL_SALT } from './data.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -36,7 +36,8 @@ function freshState() {
       { x: 760, y: 1500, seed: 41 }, { x: 1680, y: 1980, seed: 43 },
       { x: 520, y: 2350, seed: 47 },
     ],
-    fork: { x: 1150, y: 1330 }, found: new Set(),
+    fork: { x: 1120, y: 1210 }, found: new Set(), prevTerrain: 'pan',
+    ferry: { x: 880, y: tideCenterY(880) },
     heroX: 292, heroY: 618, heroScale: 196, stormClose: 0.22,
     glintBeacon: 6, forkNear: true, seed: 1,
   };
@@ -67,12 +68,13 @@ function applyShot(n) {
   state.sled.trim = 0.82; state.sled.heel = 0.07; state.sled.speed = 118;
   if (n === '1') {
     // cover: fork ahead, Beacon 6 dark on horizon, Vessa deep, storm west
-    state.sled.x = 1100; state.sled.y = 1050; state.sled.hull = 62;
-    state.cam.x = 1020; state.cam.y = 980; state.cam.heading = 0.14;
-    state.heroX = 292; state.heroScale = 226;
-    state.fork = { x: 1150, y: 1330 }; state.forkNear = true;
-    state.rival.x = 1320; state.rival.y = 1720;
-    state.caravan = { x: 1260, y: 1400 };
+    state.sled.x = 1120; state.sled.y = 1240; state.sled.hull = 62;
+    state.cam.x = 1160; state.cam.y = 1195; state.cam.heading = 0.02;
+    state.heroX = 252; state.heroScale = 212;
+    state.fork = { x: 980, y: 1200 }; state.forkNear = true;
+    state.rival.x = 1460; state.rival.y = 1920;
+    state.caravan = { x: 560, y: 1230 };
+    state.ferry = { x: 1290, y: tideCenterY(1290) - 30 };
     state.storm.clock = 390; state.stormClose = 0.20;
     state.glintBeacon = 6;
   } else if (n === '2') {
@@ -88,22 +90,24 @@ function applyShot(n) {
   } else if (n === '3') {
     // beacon relight: crank act at Beacon 6, column rising, tents, Vessa
     state.beacons[5].lit = true; state.beacons[5].held = true;
-    state.sled.x = 1120; state.sled.y = 1660; state.sled.hull = 54;
-    state.cam.x = 1080; state.cam.y = 1620; state.cam.heading = 0.22;
+    state.sled.x = 1140; state.sled.y = 1760; state.sled.hull = 54;
+    state.cam.x = 1100; state.cam.y = 1660; state.cam.heading = 0.05;
     state.fork = null; state.forkNear = false;
-    state.rival.x = 1310; state.rival.y = 1980;
-    state.caravan = { x: 980, y: 1920 };
+    state.rival.x = 1330; state.rival.y = 2120;
+    state.caravan = { x: 740, y: 2020 };
+    state.ferry = { x: 760, y: tideCenterY(760) };
     state.storm.clock = 312; state.stormClose = 0.34;
     state.glintBeacon = 7;
     state.heroX = 272; state.heroScale = 204;
   } else if (n === '4') {
     // storm wall towering over the ridge road, hull cracked, dark beacon
-    state.sled.x = 1760; state.sled.y = 1500; state.sled.hull = 38;
+    state.sled.x = 1720; state.sled.y = 1200; state.sled.hull = 38;
     state.sled.heading = 0.1;
-    state.cam.x = 1760; state.cam.y = 1500; state.cam.heading = 0.1;
-    state.fork = { x: 1830, y: 1820 }; state.forkNear = true;
-    state.rival.x = 1980; state.rival.y = 2150;
-    state.caravan = { x: 1950, y: 1900 };
+    state.cam.x = 1700; state.cam.y = 1160; state.cam.heading = 0.03;
+    state.fork = { x: 1580, y: 1190 }; state.forkNear = true;
+    state.rival.x = 1980; state.rival.y = 2000;
+    state.caravan = { x: 1980, y: 1820 };
+    state.ferry = { x: 1490, y: tideCenterY(1490) - 30 };
     state.storm.clock = 196; state.stormClose = 0.86;
     state.glintBeacon = 8;
     state.heroX = 300; state.heroScale = 226;
@@ -114,8 +118,23 @@ function step(dt) {
   if (state.paused || state.over) return;
   state.t += dt;
   stepWind(state.wind, dt);
-  const terrain = terrainAt(state.sled.x, state.sled.y);
+  let terrain = terrainAt(state.sled.x, state.sled.y);
+  if (terrain === 'causeway' && state.prevTerrain !== 'causeway' && !state.tollPaid) {
+    if (state.sled.salt >= TIDE_TOLL_SALT) {
+      state.sled.salt -= TIDE_TOLL_SALT;
+      state.tollPaid = true;
+      announce(`Tide toll paid: ${TIDE_TOLL_SALT} salt, ${state.sled.salt} left`);
+      beep(520);
+    } else {
+      announce('No salt for the toll — wade the ford or take the ridge');
+    }
+  }
+  if (terrain !== 'causeway' && terrain !== 'tide') state.tollPaid = false;
+  if (terrain === 'causeway' && !state.tollPaid) terrain = 'tide';
+  state.prevTerrain = terrain;
   stepSled(state.sled, input, state.wind, terrain, dt);
+  // ferry poles back and forth across the tide
+  state.ferry.y = tideCenterY(state.ferry.x) + Math.sin(state.t * 0.11) * 130;
   const before = litCount(state.beacons);
   const active = stepCrank(state.beacons, state.sled, input.crank, dt);
   if (litCount(state.beacons) > before) { beep(880); announce('Beacon relit'); }

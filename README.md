@@ -5,20 +5,26 @@
 [![make.fun reward](https://make.fun/badge/best-open-world-game-20261224-0000/Abkhas/ow-glassflat-vm-20261225/reward.svg)](https://make.fun/c/best-open-world-game-20261224-0000)
 
 Sail a wind-sled across a vast salt-glass desert to relight 9 storm
-beacons before a sandstorm wall crosses the flat. Every crossing is a
-priced choice: the fast glass pan in 4:10 cracks your hull by 18%, or
-the slow ridge road in 7:45 lets the storm gain — and if Beacon 6
-falls, the north road is lost. Vessa, the rival runner, is racing the
-same beacon line and her lit beacons turn red.
+beacons before a sandstorm wall crosses the flat. The Glintwater
+tide — a wide teal flooded channel with green reed banks, stilt
+tollhouses and ferry rafts poling salt crates — cuts the flat in
+two, and every northbound route must cross it. Three priced ways
+over: the plank causeway in 2:40 for a 12-salt toll (dry hull),
+the pan ford in 4:10 cracking your hull by 18%, or the ridge road
+in 7:45 while the storm gains — and if Beacon 6 falls, the north
+road is lost. Vessa, the rival runner, is racing the same beacon
+line and her lit beacons turn red.
 
-The flat is 123 km² (9.6 x 12.8 km) holding 160 named landmarks —
+The flat is 123 km² (9.6 x 12.8 km) holding 166 named landmarks —
 9 beacons, 18 priced crossings, 12 buried ruins, 36 salt villages,
-48 waystone shrines and 37 named mirage pools — joined by 839 priced
-routes (every landmark prices a fast pan run against a slow ridge
-run to its 9 nearest neighbours) and 219 tasks: 5 errands at every
-village (deliver salt, carry lens oil, mend a sail, escort the cart,
-keep storm-watch), beacon relights, ruin hull-patches and crossing
-runs. Sail near a landmark to discover it; the etched chart inks the
+48 waystone shrines, 37 named mirage pools and 6 tide tollhouses —
+joined by 870 priced routes (every landmark prices a fast pan run
+against a slow ridge run to its 9 nearest neighbours) and 225
+tasks: 5 errands at every village (deliver salt, carry lens oil,
+mend a sail, escort the cart, keep storm-watch), beacon relights,
+ruin hull-patches, crossing runs and tide tolls. Wading the tide
+drags the runners to a crawl; the causeway is fast only once the
+12-salt toll is paid from your salt purse. Sail near a landmark to discover it; the etched chart inks the
 whole route graph. Read gusts before they hit (dust devils, flag
 lines, sail luff), and haul the lens crank at each dark beacon while
 its light column rises and the next dark beacon glints on the
@@ -43,7 +49,8 @@ Chrome. No network, no build step, no library.
 - `game/src/brushSprites.js` — painterly brushwork, towers, tents, carts
 - `game/src/sail.js` — sled physics and the runner hauling the rope
 - `game/src/wind.js` — wind, gusts, dust devils made visible
-- `game/src/glassPan.js` — pan vs ridge terrain, crack plates, fork
+- `game/src/glassPan.js` — pan vs ridge vs tide terrain, crack plates, fork
+- `game/src/tideChannel.js` — Glintwater tide band, reed banks, plank causeway + toll gate, stilt tollhouses, ferry rafts
 - `game/src/beacons.js` — relighting, crank, grade
 - `game/src/stormWall.js` — the advancing storm curtain deadline
 - `game/src/rivalSled.js` — Vessa racing the beacon line

@@ -5,12 +5,13 @@
 // in the foreground. Scene ~70% of frame; HUD stays slim.
 import { project, hazeAt, mixHex, seeded } from './projection.js';
 import { stroke, blob, shape, beaconTower, tent, cart, markerPost, ruinArch, gulls, PAL } from './brushSprites.js';
-import { drawGround, drawFork, drawChannel, drawPools } from './glassPan.js';
+import { drawGround, drawFork, drawPools } from './glassPan.js';
 import { drawStormWall } from './stormWall.js';
 import { dustDevil, gustStreaks } from './wind.js';
 import { drawSled } from './sail.js';
 import { drawRivalAt } from './rivalSled.js';
-import { RUINS, CROSSINGS, VILLAGES, SHRINES, km } from './data.js';
+import { RUINS, VILLAGES, SHRINES, TOLLHOUSES, tideCenterY, TIDE_HALF, km } from './data.js';
+import { drawTide, drawTollhouse, drawFerry } from './tideChannel.js';
 
 function drawSky(ctx, w, horizon, t) {
   const bands = [
@@ -90,8 +91,8 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   drawSky(ctx, w, cam.horizon, t);
   drawRanges(ctx, w, cam.horizon, cam);
   drawGround(ctx, cam, w, h);
-  drawChannel(ctx, cam, w);
   drawPools(ctx, cam, w, t);
+  drawTide(ctx, cam, w, t);
   if (fork) drawFork(ctx, cam, fork, t);
   gustStreaks(ctx, w, cam.horizon, t, wind.strength);
 
@@ -147,13 +148,13 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // three-cart caravan deep in frame, scale figures
   for (let i = 0; i < 3; i++) {
     add(state.caravan.x + i * 95, state.caravan.y + i * 26, (p) => {
-      const s = Math.min(92, 26000 / p.ahead);
+      const s = Math.min(60, 22000 / p.ahead);
       if (s > 8) cart(ctx, p.x, p.y, s, 1200 + i * 29, hazeAt(p.ahead));
     });
   }
   // rival sled at scale
   add(rival.x, rival.y, (p) => {
-    const s = Math.min(108, 32000 / p.ahead);
+    const s = Math.min(82, 28000 / p.ahead);
     if (s > 14) {
       drawRivalAt(ctx, p.x, p.y, s, t);
       if (s > 46) {
@@ -167,8 +168,9 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // tag on the near ones, hazed silhouettes on the horizon ones
   for (const v of VILLAGES) {
     add(v.x, v.y, (p) => {
-      const s = Math.min(96, 29000 / p.ahead);
+      const s = Math.min(62, 24000 / p.ahead);
       if (s < 7) return;
+      if (Math.abs(v.y - tideCenterY(v.x)) < TIDE_HALF + 30) return;
       const hz = hazeAt(p.ahead);
       // grounding shadow
       ctx.save(); ctx.globalAlpha = 0.20 * (1 - hz); ctx.fillStyle = '#5a4a30';
@@ -192,13 +194,35 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
           ctx.restore();
         }
       }
-      if (s > 56 && p.x > 130 && p.x < 900) {
+      if (s > 58 && p.x > 130 && p.x < 900) {
         ctx.save(); ctx.textAlign = 'center';
         ctx.font = '800 15px Georgia, serif'; ctx.fillStyle = 'rgba(52,40,24,0.92)';
         ctx.fillText(`${v.name} · ${km(Math.hypot(v.x - sled.x, v.y - sled.y))} km`,
           p.x, p.y + 22);
         ctx.restore();
       }
+    });
+  }
+  // 6 stilt tollhouses on the far tide bank, keeper hailing
+  for (const th of TOLLHOUSES) {
+    add(th.x, th.y, (p) => {
+      const s = Math.min(118, 40000 / p.ahead);
+      if (s < 12 || p.ahead < 150) return;
+      drawTollhouse(ctx, p.x, p.y, s, th.x, hazeAt(p.ahead), t);
+      if (s > 78 && p.x > 160 && p.x < 880) {
+        ctx.save(); ctx.textAlign = 'center';
+        ctx.font = '800 16px Georgia, serif'; ctx.fillStyle = 'rgba(24,58,68,0.95)';
+        ctx.fillText(`${th.name} \u00b7 ${km(Math.hypot(th.x - sled.x, th.y - sled.y))} km`,
+          p.x, p.y + 24);
+        ctx.restore();
+      }
+    });
+  }
+  // ferry raft poling the tide with salt crates + passenger sled
+  if (state.ferry) {
+    add(state.ferry.x, state.ferry.y, (p) => {
+      const s = Math.min(122, 38000 / p.ahead);
+      if (s > 20) drawFerry(ctx, p.x, p.y, s, 777, hazeAt(p.ahead), t);
     });
   }
   // dust devils announcing gusts
@@ -221,6 +245,8 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
       ctx.font = `900 ${Math.max(11, s * 0.105)}px Georgia, serif`;
       ctx.fillText('PAN 4:10', p.x - s * 0.35, p.y - s * 0.86 + s * 0.04);
       ctx.fillText('RIDGE 7:45', p.x + s * 0.35, p.y - s * 0.66 + s * 0.04);
+      ctx.fillStyle = '#eaf6f6';
+      ctx.fillText('TOLL 12', p.x - s * 0.35, p.y - s * 0.50 + s * 0.04);
       ctx.restore();
     });
   }
