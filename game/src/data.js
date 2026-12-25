@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: MIT
 // data.js — the flat itself: 9 beacons, 3 basins, 18 named crossings,
-// 12 buried ruins, one storm wall. World units are sled-lengths; the
-// flat runs 2400 wide (west storm side to east ridge side) and 3200
-// deep (south start shore to the north road). Every count the title,
-// sheet, README and HUD quote comes from these tables.
+// 12 buried ruins, 36 salt villages, 48 waystone shrines, 37 named
+// mirage pools, one storm wall. World units are 4 m; the flat runs
+// 2400 wide (west storm side to east ridge side) and 3200 deep
+// (south start shore to the north road) = 9.6 x 12.8 km, 123 km2.
+// Every count the title, sheet, README and HUD quote is computed
+// from these tables — landmarks, tasks and priced routes alike.
 
-export const WORLD = { w: 2400, d: 3200 };
+export const WORLD = { w: 2400, d: 3200, unitM: 4 };
+export const WORLD_KM2 = Math.round((WORLD.w * WORLD.unitM / 1000) *
+  (WORLD.d * WORLD.unitM / 1000));
+export const km = (units) => (units * WORLD.unitM / 1000).toFixed(1);
 
 export const BEACONS = [
   { n: 1, name: 'Beacon 1 · Saltgate', x: 1150, y: 420, lit: true, hue: '#ffb84d' },
@@ -53,4 +58,85 @@ export const RUINS = [
 
 export const RIVAL = { name: 'Vessa', sail: '#c94f3d' };
 
-export const COUNTS = { beacons: 9, basins: 3, crossings: 18, ruins: 12, stormWalls: 1 };
+// 36 salt villages: tent clusters that hire the runner. Names are
+// place-name compounds; positions are seeded across all 3 basins so
+// every horizon has inhabited depth, near and far.
+const VILLAGE_A = ['Salt', 'Gull', 'Crackle', 'Mirror', 'Dust', 'Tent',
+  'Glint', 'Storm', 'Hull', 'North', 'Amber', 'Wind'];
+const VILLAGE_B = ['foot', 'rest', 'mouth', 'haven', 'watch', 'ford'];
+export const VILLAGES = Array.from({ length: 36 }, (_, i) => ({
+  name: VILLAGE_A[i % 12] + VILLAGE_B[Math.floor(i / 12) % 6] +
+    (i >= 24 ? ' Minor' : ''),
+  x: 220 + ((i * 677) % 1960),
+  y: 260 + ((i * 389) % 2720),
+  tents: 3 + (i % 5),
+}));
+
+// 48 waystone shrines along the postline and basin spurs: flagged
+// posts the runner reads for wind, shrinking to dots at distance.
+export const SHRINES = Array.from({ length: 48 }, (_, i) => ({
+  name: `Waystone ${i + 1}`,
+  x: 1080 + Math.sin(i * 0.55) * 260 + (i % 3 - 1) * 420,
+  y: 240 + i * 62,
+}));
+
+// 37 named mirage pools: still reflective water off-route, gulls over
+// the big ones, hull-cooling stops on a pan run.
+const POOL_A = ['Mirror', 'Glint', 'Salt', 'Amber', 'Gull', 'Haze', 'Still'];
+export const POOLS = Array.from({ length: 37 }, (_, i) => ({
+  name: `${POOL_A[i % 7]} Pool ${Math.floor(i / 7) + 1}`,
+  x: 240 + ((i * 823) % 1920),
+  y: 320 + ((i * 467) % 2640),
+  r: 70 + (i % 5) * 26,
+}));
+
+// Every named place the chart can ink and the runner can discover.
+export const LANDMARKS = [
+  ...BEACONS.map((b) => ({ ...b, kind: 'beacon' })),
+  ...CROSSINGS.map((c) => ({ ...c, kind: 'crossing' })),
+  ...RUINS.map((r) => ({ ...r, kind: 'ruin' })),
+  ...VILLAGES.map((v) => ({ ...v, kind: 'village' })),
+  ...SHRINES.map((s) => ({ ...s, kind: 'shrine' })),
+  ...POOLS.map((p) => ({ ...p, kind: 'pool' })),
+];
+
+// Tasks: 5 errands per village (salt, lens oil, sail-mend, escort,
+// storm-watch) + beacon relights + ruin patches + crossing runs.
+export const ERRAND_KINDS = ['deliver salt', 'carry lens oil',
+  'mend a sail', 'escort the cart', 'keep storm-watch'];
+export const TASKS = [
+  ...VILLAGES.flatMap((v) => ERRAND_KINDS.map((k) => `${k} at ${v.name}`)),
+  ...BEACONS.map((b) => `relight ${b.name}`),
+  ...RUINS.map((r) => `patch hull at ${r.name}`),
+  ...CROSSINGS.map((c) => `run ${c.name} pan or ridge`),
+];
+
+// Priced routes: each landmark prices a pan run (fast, hull cost) and
+// a ridge run (slow, storm gains) to its 9 nearest neighbours. The
+// route count is the unique edge count of that graph, computed here.
+export function priceRoute(a, b) {
+  const d = Math.hypot(a.x - b.x, a.y - b.y);
+  return {
+    km: km(d),
+    panMin: Math.max(1, Math.round(d / 68)),
+    hull: Math.min(24, Math.round(d / 90)),
+    ridgeMin: Math.max(2, Math.round(d / 37)),
+  };
+}
+export const ROUTES = (() => {
+  const edges = new Set();
+  LANDMARKS.forEach((a, i) => {
+    const near = LANDMARKS.map((b, j) => ({ j, d: Math.hypot(a.x - b.x, a.y - b.y) }))
+      .filter((e) => e.j !== i).sort((p, q) => p.d - q.d).slice(0, 9);
+    for (const e of near) edges.add(i < e.j ? `${i}-${e.j}` : `${e.j}-${i}`);
+  });
+  return [...edges].map((e) => e.split('-').map(Number));
+})();
+
+export const COUNTS = {
+  beacons: BEACONS.length, basins: BASINS.length,
+  crossings: CROSSINGS.length, ruins: RUINS.length,
+  villages: VILLAGES.length, shrines: SHRINES.length,
+  pools: POOLS.length, landmarks: LANDMARKS.length,
+  tasks: TASKS.length, routes: ROUTES.length, stormWalls: 1,
+};

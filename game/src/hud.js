@@ -4,6 +4,7 @@
 // counts — no stat cards, no ledger, no map panel on the cover.
 import { blob, stroke, PAL } from './brushSprites.js';
 import { seeded } from './projection.js';
+import { COUNTS, WORLD_KM2, VILLAGES } from './data.js';
 
 function ribbon(ctx, x, y, w, h, fill) {
   ctx.save();
@@ -58,9 +59,21 @@ export function drawHud(ctx, state, w) {
   ribbon(ctx, 14, 66, 596, 40, 'rgba(58,44,26,0.90)');
   ctx.fillStyle = '#ffe9bd'; ctx.font = '800 20.5px Georgia, serif';
   ctx.fillText(task, 28, 87);
-  ribbon(ctx, 14, 110, 596, 27, 'rgba(38,44,54,0.82)');
-  ctx.fillStyle = '#e6dcc2'; ctx.font = '700 15.5px Georgia, serif';
-  ctx.fillText('48 named places · 9 beacons · 18 priced crossings · 12 buried ruins · 26 postline markers', 28, 124);
+  // scale counts GIANT: the measured world, legible at 384 and 192
+  ribbon(ctx, 14, 110, 612, 46, 'rgba(38,44,54,0.88)');
+  const counts = [
+    [String(COUNTS.landmarks), 'LANDMARKS'], [String(COUNTS.tasks), 'TASKS'],
+    [String(COUNTS.routes), 'ROUTES'], [`${WORLD_KM2} km²`, 'FLAT'],
+  ];
+  let cx = 30;
+  for (const [num, label] of counts) {
+    ctx.font = '900 28px Georgia, serif'; ctx.fillStyle = '#ffd98a';
+    ctx.fillText(num, cx, 134);
+    const nw = ctx.measureText(num).width;
+    ctx.font = '800 13.5px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
+    ctx.fillText(label, cx + nw + 7, 134);
+    cx += nw + ctx.measureText(label).width + 24;
+  }
   // priced decision ribbon at the fork
   if (forkNear) {
     const bx = 438, by = 546, bw = 572, bh = 80;
@@ -96,6 +109,10 @@ export function drawHud(ctx, state, w) {
       if (y === 0) ctx.moveTo(sx(cx), sy(y)); else ctx.lineTo(sx(cx), sy(y));
     }
     ctx.stroke();
+    ctx.fillStyle = 'rgba(122,92,58,0.85)';
+    for (const v of VILLAGES) {
+      ctx.beginPath(); ctx.arc(sx(v.x), sy(v.y), 1.6, 0, Math.PI * 2); ctx.fill();
+    }
     for (const b of beacons) {
       ctx.fillStyle = b.lit ? (b.byRival ? '#c94f3d' : '#e89a34') : '#46586a';
       ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), 4.6, 0, Math.PI * 2); ctx.fill();
@@ -111,7 +128,7 @@ export function drawHud(ctx, state, w) {
     ctx.save(); ctx.strokeStyle = 'rgba(58,44,26,0.9)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(mx + mw / 2, my + mh / 2, mw / 2, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = '#3d2c16'; ctx.font = '900 13px Georgia, serif'; ctx.textAlign = 'center';
-    ctx.fillText('N · 48 named places', mx + mw / 2, my + mh + 17);
+    ctx.fillText(`N · ${COUNTS.landmarks} landmarks`, mx + mw / 2, my + mh + 17);
     ctx.textAlign = 'left'; ctx.restore();
   }
   // controls whisper, bottom-left, small

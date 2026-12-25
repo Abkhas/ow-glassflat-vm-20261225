@@ -13,7 +13,7 @@ import { makeRival, stepRival } from './rivalSled.js';
 import { renderWorld } from './renderWorld.js';
 import { drawChart } from './etchedChart.js';
 import { drawHud, fmtClock } from './hud.js';
-import { RUINS, CROSSINGS } from './data.js';
+import { RUINS, CROSSINGS, LANDMARKS } from './data.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -36,7 +36,7 @@ function freshState() {
       { x: 760, y: 1500, seed: 41 }, { x: 1680, y: 1980, seed: 43 },
       { x: 520, y: 2350, seed: 47 },
     ],
-    fork: { x: 1150, y: 1330 },
+    fork: { x: 1150, y: 1330 }, found: new Set(),
     heroX: 292, heroY: 618, heroScale: 196, stormClose: 0.22,
     glintBeacon: 6, forkNear: true, seed: 1,
   };
@@ -68,7 +68,8 @@ function applyShot(n) {
   if (n === '1') {
     // cover: fork ahead, Beacon 6 dark on horizon, Vessa deep, storm west
     state.sled.x = 1100; state.sled.y = 1050; state.sled.hull = 62;
-    state.cam.x = 1100; state.cam.y = 1050; state.cam.heading = 0;
+    state.cam.x = 1020; state.cam.y = 980; state.cam.heading = 0.14;
+    state.heroX = 282; state.heroScale = 200;
     state.fork = { x: 1150, y: 1330 }; state.forkNear = true;
     state.rival.x = 1320; state.rival.y = 1720;
     state.caravan = { x: 1380, y: 1520 };
@@ -144,6 +145,13 @@ function step(dt) {
       state.sled.hull = Math.min(100, state.sled.hull + 22);
       if (state.sled.stranded && state.sled.hull > 0) state.sled.stranded = false;
       beep(660); announce(`Discovered ${r.name}: hull patched`);
+    }
+  }
+  for (const lm of LANDMARKS) {
+    if (!state.found.has(lm.name) &&
+        Math.hypot(lm.x - state.sled.x, lm.y - state.sled.y) < 120) {
+      state.found.add(lm.name);
+      announce(`Discovered ${lm.name} (${state.found.size}/${LANDMARKS.length} landmarks)`);
     }
   }
   if (state.storm.clock <= 0 || state.storm.x > 2350) state.over = true;

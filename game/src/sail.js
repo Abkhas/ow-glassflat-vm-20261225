@@ -76,6 +76,26 @@ export function drawSled(ctx, x, baseY, s, opts) {
     ['#8a653c', '#75522f', '#9a7444'], seed + 11, 44, 0);
   ctx.save(); ctx.strokeStyle = '#f0d9a0'; ctx.lineWidth = Math.max(1.6, 2.6 * u);
   ctx.beginPath(); ctx.moveTo(-48 * u, -34 * u); ctx.lineTo(44 * u, -36 * u); ctx.stroke(); ctx.restore();
+  // three-quarter deck: the hull top recedes to a far rail, so the
+  // sled reads as a volume sailing away-north, not a side cutout
+  shape(ctx, [[-48*u,-34*u],[-30*u,-46*u],[58*u,-48*u],[44*u,-36*u]],
+    ['#a37c4c', '#8a653c'], seed + 13, 30, 0);
+  ctx.save(); ctx.strokeStyle = '#5d4326'; ctx.lineWidth = Math.max(1.6, 2.8 * u); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-30 * u, -46 * u); ctx.lineTo(58 * u, -48 * u); ctx.stroke();
+  // far runner blade, offset up-frame by perspective
+  ctx.strokeStyle = '#7d5c38';
+  ctx.beginPath(); ctx.moveTo(-44 * u, -14 * u);
+  ctx.quadraticCurveTo(6 * u, -9 * u, 62 * u, -16 * u);
+  ctx.quadraticCurveTo(72 * u, -19 * u, 74 * u, -26 * u); ctx.stroke();
+  // deck planks converging toward the bow
+  ctx.strokeStyle = 'rgba(70,50,28,0.55)'; ctx.lineWidth = Math.max(1, 1.4 * u);
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo((-40 + i * 20) * u, -35 * u);
+    ctx.lineTo((-22 + i * 19) * u, -46 * u);
+    ctx.stroke();
+  }
+  ctx.restore();
   // hull cracks spread as hull falls — the loss drawn on the object
   const cracks = Math.round((100 - hull) / 9);
   ctx.save(); ctx.strokeStyle = 'rgba(46,32,18,0.72)'; ctx.lineWidth = Math.max(1, 1.3 * u); ctx.lineCap = 'round';
@@ -115,6 +135,10 @@ export function drawSled(ctx, x, baseY, s, opts) {
     ctx.stroke();
   }
   ctx.restore();
+  // sail fold: one shaded seam line, belly stays painterly
+  ctx.save(); ctx.strokeStyle = 'rgba(150,118,72,0.5)'; ctx.lineWidth = Math.max(1.2, 2 * u);
+  ctx.beginPath(); ctx.moveTo(-2 * u, -150 * u);
+  ctx.quadraticCurveTo(-12 * u, -96 * u, -8 * u, -44 * u); ctx.stroke(); ctx.restore();
   blob(ctx, -20 * u, -106 * u, 13 * u, 13 * u, [PAL.amber, '#e89a34'], seed + 21, 16, 0);
   blob(ctx, -20 * u, -106 * u, 6 * u, 6 * u, ['#8a3b2e'], seed + 23, 8, 0);
   // boom + rope to runner's hands
@@ -135,7 +159,7 @@ export function drawSled(ctx, x, baseY, s, opts) {
               [rx+17*u,ry-40*u],[rx+14*u,ry-10*u],[rx+2*u,ry-4*u]],
     [PAL.coat, '#743126', '#9a4636'], seed + 31, 40, Math.PI / 2 - 0.2);
   // coat tail streaming west
-  shape(ctx, [[rx-14*u,ry-16*u],[rx-46*u,ry-26*u + Math.sin(t*5)*3*u],[rx-42*u,ry-12*u],[rx-13*u,ry-6*u]],
+  shape(ctx, [[rx-14*u,ry-18*u],[rx-44*u,ry-24*u + Math.sin(t*5)*3*u],[rx-40*u,ry-15*u],[rx-13*u,ry-9*u]],
     ['#743126', PAL.coat], seed + 33, 18, 0);
   // arms hauling rope, both hands forward-down
   ctx.save(); ctx.strokeStyle = '#743126'; ctx.lineWidth = Math.max(2.6, 6 * u); ctx.lineCap = 'round';

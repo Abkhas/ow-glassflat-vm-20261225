@@ -5,6 +5,7 @@
 // vanishing area — ground texture that proves distance.
 import { project, hazeAt, mixHex, seeded } from './projection.js';
 import { stroke, PAL } from './brushSprites.js';
+import { POOLS } from './data.js';
 
 // Ridge road: a dark curving band running north along the east side,
 // plus spurs to each basin. Everything else is glass pan.
@@ -41,6 +42,24 @@ export function drawGround(ctx, cam, w, h) {
   g.addColorStop(1, '#ecd9a8');
   ctx.fillStyle = g;
   ctx.fillRect(0, cam.horizon, w, h - cam.horizon);
+  // depth bands: alternating warm/dark pan shelves receding to the
+  // horizon, so foreground, midground and background separate by tone
+  for (let i = 0; i < 9; i++) {
+    const y0 = cam.horizon + Math.pow(i / 9, 1.7) * (h - cam.horizon);
+    const y1 = cam.horizon + Math.pow((i + 1) / 9, 1.7) * (h - cam.horizon);
+    ctx.fillStyle = i % 2 ? 'rgba(150,116,66,0.08)' : 'rgba(255,246,220,0.05)';
+    ctx.fillRect(0, y0, w, y1 - y0);
+  }
+  // converging crack seams: long lines from the foreground corners
+  // to the vanishing area — vanishing scale the eye can follow
+  ctx.save(); ctx.lineCap = 'round';
+  for (let i = -6; i <= 6; i += 2) {
+    const vx = w / 2 + i * 26, fx = w / 2 + i * 210;
+    ctx.strokeStyle = 'rgba(122,92,58,0.17)';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(fx, h); ctx.lineTo(vx, cam.horizon + 6); ctx.stroke();
+  }
+  ctx.restore();
   // ridge road band projected as a converging dark track
   drawRidgeTrack(ctx, cam);
   // crack plates far-to-near
@@ -169,9 +188,9 @@ export function drawChannel(ctx, cam, w) {
   pts.sort((a, b) => b.ahead - a.ahead);
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1];
-    const wid = Math.min(64, 2600 / a.ahead);
+    const wid = Math.min(26, 1400 / a.ahead);
     ctx.save();
-    ctx.strokeStyle = 'rgba(126,168,188,0.85)';
+    ctx.strokeStyle = 'rgba(126,168,188,0.62)';
     ctx.lineWidth = wid; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     ctx.strokeStyle = 'rgba(226,242,248,0.75)';
@@ -181,20 +200,16 @@ export function drawChannel(ctx, cam, w) {
   }
 }
 
-// Mirage pools: still reflective discs with gull specks, off-route.
-export const POOLS = [
-  { x: 1520, y: 1280, r: 130 }, { x: 760, y: 1780, r: 110 },
-  { x: 1620, y: 2220, r: 140 }, { x: 900, y: 2620, r: 120 },
-];
+// 37 named mirage pools (data.js): reflective discs with gull specks.
 export function drawPools(ctx, cam, w, t) {
   for (const pool of POOLS) {
     const p = project(cam, pool.x, pool.y, w);
     if (!p || p.ahead < 90 || p.ahead > 1900) continue;
-    const rx = Math.min(190, pool.r * p.scale), ry = rx * 0.26;
+    const rx = Math.min(96, pool.r * p.scale * 0.55), ry = rx * 0.24;
     if (rx < 8) continue;
     const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, rx);
-    g.addColorStop(0, 'rgba(214,238,246,0.95)');
-    g.addColorStop(0.7, 'rgba(140,182,202,0.88)');
+    g.addColorStop(0, 'rgba(214,238,246,0.72)');
+    g.addColorStop(0.7, 'rgba(140,182,202,0.58)');
     g.addColorStop(1, 'rgba(140,182,202,0)');
     ctx.save(); ctx.fillStyle = g;
     ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();

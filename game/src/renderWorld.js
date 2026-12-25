@@ -10,7 +10,7 @@ import { drawStormWall } from './stormWall.js';
 import { dustDevil, gustStreaks } from './wind.js';
 import { drawSled } from './sail.js';
 import { drawRivalAt } from './rivalSled.js';
-import { RUINS, CROSSINGS } from './data.js';
+import { RUINS, CROSSINGS, VILLAGES, SHRINES, km } from './data.js';
 
 function drawSky(ctx, w, horizon, t) {
   const bands = [
@@ -104,17 +104,18 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   for (const b of beacons) {
     add(b.x, b.y, (p) => {
       if (p.ahead < 120) return;
-      const bh = Math.min(320, 92000 / p.ahead, Math.max(40, p.y - 104));
+      const bh = Math.min(226, 60000 / p.ahead, Math.max(32, p.y - 178));
       if (bh < 7) return;
       beaconTower(ctx, p.x, p.y, bh, {
         lit: b.lit, dark: !b.lit, haze: hazeAt(p.ahead),
         seed: b.n * 131, glint: state.glintBeacon === b.n,
       });
-      if (bh > 92 && p.x > 170 && p.x < 880) {
+      if (bh > 52 && p.x > 150 && p.x < 900) {
         ctx.save(); ctx.textAlign = 'center';
-        ctx.font = `800 ${Math.max(12.5, Math.min(21, bh * 0.11))}px Georgia, serif`;
-        ctx.fillStyle = 'rgba(52,40,24,0.92)';
-        ctx.fillText(b.name, p.x, p.y + 22);
+        ctx.font = `800 ${Math.max(13, Math.min(20, bh * 0.12))}px Georgia, serif`;
+        ctx.fillStyle = 'rgba(52,40,24,0.94)';
+        const dist = km(Math.hypot(b.x - sled.x, b.y - sled.y));
+        ctx.fillText(`${b.name} · ${dist} km`, p.x, p.y + 24);
         ctx.restore();
       }
       // village tents at the tower foot
@@ -136,42 +137,55 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
       if (s > 9) ruinArch(ctx, p.x, p.y, s, r.x, hazeAt(p.ahead));
     });
   }
-  // marker posts diminishing to dots along the postline
-  for (let i = 0; i < 26; i++) {
-    const wx = 1080 + Math.sin(i * 0.7) * 90, wy = 300 + i * 112;
-    add(wx, wy, (p) => {
-      const s = Math.min(74, 21000 / p.ahead);
-      if (s > 5) markerPost(ctx, p.x, p.y, s, 900 + i * 17, hazeAt(p.ahead));
+  // 48 waystone shrines diminishing to flagged dots with distance
+  SHRINES.forEach((sh, i) => {
+    add(sh.x, sh.y, (p) => {
+      const s = Math.min(96, 30000 / p.ahead);
+      if (s > 4) markerPost(ctx, p.x, p.y, s, 900 + i * 17, hazeAt(p.ahead));
     });
-  }
+  });
   // three-cart caravan deep in frame, scale figures
   for (let i = 0; i < 3; i++) {
     add(state.caravan.x + i * 95, state.caravan.y + i * 26, (p) => {
-      const s = Math.min(86, 26000 / p.ahead);
+      const s = Math.min(62, 20000 / p.ahead);
       if (s > 8) cart(ctx, p.x, p.y, s, 1200 + i * 29, hazeAt(p.ahead));
     });
   }
   // rival sled at scale
   add(rival.x, rival.y, (p) => {
-    const s = Math.min(118, 34000 / p.ahead);
+    const s = Math.min(82, 26000 / p.ahead);
     if (s > 14) {
       drawRivalAt(ctx, p.x, p.y, s, t);
       if (s > 46) {
         ctx.save(); ctx.textAlign = 'center';
         ctx.font = '800 17px Georgia, serif'; ctx.fillStyle = 'rgba(110,44,32,0.95)';
-        ctx.fillText('Vessa', p.x, p.y + 20); ctx.restore();
+        ctx.fillText(`Vessa · ${km(Math.hypot(rival.x - sled.x, rival.y - sled.y))} km`, p.x, p.y + 20); ctx.restore();
       }
     }
   });
-  // beacon villages: tent clusters with flag lines at three crossings
-  for (const v of [{x:1390,y:1410},{x:820,y:1960},{x:1580,y:2380}]) {
+  // 36 salt villages: tent clusters at every depth, name + distance
+  // tag on the near ones, hazed silhouettes on the horizon ones
+  for (const v of VILLAGES) {
     add(v.x, v.y, (p) => {
-      const s = Math.min(96, 30000 / p.ahead);
-      if (s < 12) return;
-      tent(ctx, p.x - s * 0.7, p.y + 3, s * 0.8, v.x, hazeAt(p.ahead));
-      tent(ctx, p.x + s * 0.15, p.y + 5, s, v.x + 2, hazeAt(p.ahead));
-      tent(ctx, p.x + s * 0.95, p.y + 3, s * 0.7, v.x + 4, hazeAt(p.ahead));
-      markerPost(ctx, p.x - s * 0.1, p.y + 4, s * 1.15, v.x + 6, hazeAt(p.ahead));
+      const s = Math.min(70, 23000 / p.ahead);
+      if (s < 7) return;
+      const hz = hazeAt(p.ahead);
+      // grounding shadow
+      ctx.save(); ctx.globalAlpha = 0.20 * (1 - hz); ctx.fillStyle = '#5a4a30';
+      ctx.beginPath(); ctx.ellipse(p.x + s * 0.5, p.y + 4, s * 1.5, Math.max(2, s * 0.09), 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.restore();
+      for (let i = 0; i < v.tents; i++) {
+        tent(ctx, p.x + (i - (v.tents - 1) / 2) * s * 0.78, p.y + 3 + (i % 2) * 3,
+          s * (0.72 + (i % 3) * 0.16), v.x + i * 7, hz);
+      }
+      markerPost(ctx, p.x - s * 0.2, p.y + 4, s * 1.25, v.x + 6, hz);
+      if (s > 56 && p.x > 130 && p.x < 900) {
+        ctx.save(); ctx.textAlign = 'center';
+        ctx.font = '800 15px Georgia, serif'; ctx.fillStyle = 'rgba(52,40,24,0.92)';
+        ctx.fillText(`${v.name} · ${km(Math.hypot(v.x - sled.x, v.y - sled.y))} km`,
+          p.x, p.y + 22);
+        ctx.restore();
+      }
     });
   }
   // dust devils announcing gusts
@@ -184,7 +198,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // signpost at the fork with priced boards
   if (fork) {
     add(fork.x + 60, fork.y + 30, (p) => {
-      const s = Math.min(118, 34000 / p.ahead);
+      const s = Math.min(82, 26000 / p.ahead);
       if (s < 30) return;
       const rnd = seeded(2027);
       stroke(ctx, p.x, p.y, s, -Math.PI / 2, Math.max(2.4, s * 0.045), '#5d4326', rnd, 1);
@@ -203,6 +217,16 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // storm wall over the west, in front of ranges, behind hero
   drawStormWall(ctx, w, h, cam.horizon, t, stormClose);
   gulls(ctx, w * 0.62, 118, 11, t, 424);
+  // foreground cracked slabs framing the bottom corners: the near
+  // plane, dark and large, so the midground reads as distance
+  for (const [fx, fw, seed] of [[-40, 330, 501], [w - 250, 300, 503]]) {
+    const rnd = seeded(seed);
+    for (let i = 0; i < 26; i++) {
+      stroke(ctx, fx + rnd() * fw, h - 8 - rnd() * 66, 60 + rnd() * 130,
+        (rnd() - 0.5) * 0.16, 9 + rnd() * 13,
+        i % 3 ? 'rgba(146,112,66,0.75)' : 'rgba(104,78,46,0.80)', rnd, 0.9);
+    }
+  }
   // hero sled large foreground
   if (!sled.stranded) {
     drawSled(ctx, state.heroX, state.heroY, heroScale, {

@@ -11,13 +11,20 @@ the slow ridge road in 7:45 lets the storm gain — and if Beacon 6
 falls, the north road is lost. Vessa, the rival runner, is racing the
 same beacon line and her lit beacons turn red.
 
-Cross 3 basins through 18 named priced crossings, discover 12 buried
-ruins off-route for hull patches, read gusts before they hit (dust
-devils, flag lines, sail luff), and haul the lens crank at each dark
-beacon while its light column rises and the next dark beacon glints on
-the horizon. One storm crossing is about 12 minutes; win by holding
-7 or more of the 9 beacons lit when the wall passes. At 0% hull you
-are stranded and must walk to a beacon.
+The flat is 123 km² (9.6 x 12.8 km) holding 160 named landmarks —
+9 beacons, 18 priced crossings, 12 buried ruins, 36 salt villages,
+48 waystone shrines and 37 named mirage pools — joined by 839 priced
+routes (every landmark prices a fast pan run against a slow ridge
+run to its 9 nearest neighbours) and 219 tasks: 5 errands at every
+village (deliver salt, carry lens oil, mend a sail, escort the cart,
+keep storm-watch), beacon relights, ruin hull-patches and crossing
+runs. Sail near a landmark to discover it; the etched chart inks the
+whole route graph. Read gusts before they hit (dust devils, flag
+lines, sail luff), and haul the lens crank at each dark beacon while
+its light column rises and the next dark beacon glints on the
+horizon, distance-tagged in kilometres. One storm crossing is about
+12 minutes; win by holding 7 or more of the 9 beacons lit when the
+wall passes. At 0% hull you are stranded and must walk to a beacon.
 
 ## Play
 
@@ -31,7 +38,7 @@ Chrome. No network, no build step, no library.
 
 ## Layout
 
-- `game/src/data.js` — 9 beacons, 3 basins, 18 crossings, 12 ruins
+- `game/src/data.js` — 160 landmarks, 219 tasks, 839 priced routes, counts computed from tables
 - `game/src/projection.js` — oblique perspective, haze, scale falloff
 - `game/src/brushSprites.js` — painterly brushwork, towers, tents, carts
 - `game/src/sail.js` — sled physics and the runner hauling the rope

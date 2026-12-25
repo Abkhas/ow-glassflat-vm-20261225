@@ -2,7 +2,7 @@
 // etchedChart.js — the map: an etched-glass chart whose basin, beacon
 // and ridge geometry matches the world at a glance. Ink appears only
 // where sailed; the storm edge is drawn where last seen.
-import { WORLD, BASINS, RUINS } from './data.js';
+import { WORLD, BASINS, RUINS, VILLAGES, SHRINES, POOLS, ROUTES, LANDMARKS, COUNTS } from './data.js';
 import { stroke, blob, PAL } from './brushSprites.js';
 import { seeded } from './projection.js';
 
@@ -59,6 +59,24 @@ export function drawChart(ctx, state, w, h) {
   ctx.beginPath();
   trail.forEach((p, i) => { if (i === 0) ctx.moveTo(sx(p.x), sy(p.y)); else ctx.lineTo(sx(p.x), sy(p.y)); });
   ctx.stroke(); ctx.restore();
+  // priced-route graph, faint ink under everything
+  ctx.save(); ctx.strokeStyle = 'rgba(110,88,52,0.20)'; ctx.lineWidth = 1;
+  for (const [i, j] of ROUTES) {
+    ctx.beginPath();
+    ctx.moveTo(sx(LANDMARKS[i].x), sy(LANDMARKS[i].y));
+    ctx.lineTo(sx(LANDMARKS[j].x), sy(LANDMARKS[j].y));
+    ctx.stroke();
+  }
+  ctx.restore();
+  // villages, shrines, pools: the inhabited flat
+  ctx.fillStyle = 'rgba(122,92,58,0.9)';
+  for (const v of VILLAGES) { ctx.beginPath(); ctx.arc(sx(v.x), sy(v.y), 3.4, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(70,86,106,0.8)';
+  for (const sh of SHRINES) { ctx.beginPath(); ctx.arc(sx(sh.x), sy(sh.y), 2.1, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(126,168,188,0.85)';
+  for (const pool of POOLS) {
+    ctx.beginPath(); ctx.ellipse(sx(pool.x), sy(pool.y), 7, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+  }
   // ruins found
   ctx.font = '15px Georgia, serif';
   for (const r of RUINS) {
@@ -101,7 +119,7 @@ export function drawChart(ctx, state, w, h) {
   ctx.fillStyle = '#f4ecd8'; ctx.font = '900 30px Georgia, serif'; ctx.textAlign = 'left';
   ctx.fillText('ETCHED CHART', px, 34);
   ctx.font = '700 16px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
-  ctx.fillText('9 beacons · 3 basins · 18 crossings · 12 ruins', px + 252, 34);
+  ctx.fillText(`${COUNTS.landmarks} landmarks · ${COUNTS.tasks} tasks · ${COUNTS.routes} priced routes`, px + 252, 34);
   // legend column right
   const lx = px + pw + 34;
   ctx.fillStyle = '#f4ecd8'; ctx.font = '900 20px Georgia, serif';
@@ -117,6 +135,10 @@ export function drawChart(ctx, state, w, h) {
     'Ochre wash — storm wall',
     'Red ink — where you sailed',
     '✦ — buried ruin found',
+    'Brown dot — salt village (5 errands)',
+    'Slate dot — waystone shrine',
+    'Blue disc — named mirage pool',
+    'Faint ink — priced routes',
     '',
     'M — back to the flat',
   ];
