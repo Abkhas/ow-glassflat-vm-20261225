@@ -195,6 +195,11 @@ export function drawSled(ctx, x, baseY, s, opts) {
   // face and a hat brim, not a flat collage figure (v14)
   blob(ctx, rx + 4 * u, ry - 70 * u, 11 * u, 12 * u, ['#d69a6e', '#c98d64'], seed + 41, 14, Math.PI / 2);
   blob(ctx, rx + 13 * u, ry - 68 * u, 4 * u, 5 * u, ['#d69a6e'], seed + 42, 8, 0); // nose profile
+  // eye + brow + wind-burnt cheek: a face at sheet size (v15 R3)
+  blob(ctx, rx + 8 * u, ry - 70 * u, 1.7 * u, 1.7 * u, ['#2c1e10'], seed + 48, 6, 0);
+  ctx.save(); ctx.strokeStyle = '#5d3327'; ctx.lineWidth = Math.max(1.2, 1.8 * u); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(rx + 4*u, ry - 74*u); ctx.lineTo(rx + 11*u, ry - 75*u); ctx.stroke(); ctx.restore();
+  blob(ctx, rx + 9 * u, ry - 64 * u, 3.4 * u, 2.6 * u, ['#c4744e'], seed + 50, 8, 0);
   shape(ctx, [[rx-16*u,ry-78*u],[rx+20*u,ry-80*u],[rx+22*u,ry-75*u],[rx-13*u,ry-73*u]],
     ['#e8d9b0', '#d9c28c'], seed + 43, 16, -0.04); // hat brim
   shape(ctx, [[rx-8*u,ry-79*u],[rx-5*u,ry-92*u],[rx+8*u,ry-93*u],[rx+13*u,ry-80*u]],

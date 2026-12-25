@@ -7,9 +7,12 @@
 Raise Northroad and hold 7 of 9 districts before the storm wall
 passes. Sail a wind-sled across a vast salt-glass desert and raise
 its land — raised land stays raised, and every route across it
-reprices. Salt cranes wade the Glintwater shallows, villagers haul
-sacks up the causeway beside goat carts, and the runner carries the
-lens crank on their back under a wide salt hat.
+reprices. The cover is the world, not a status board: one counter
+(5/9, hold 7, the storm clock), one priced choice of three routes,
+and everything else — Vessa's red sail ahead, salt cranes wading the
+Glintwater shallows, villagers hauling sacks up the causeway beside
+goat carts, the runner's lens crank and wide salt hat — drawn in
+the scene itself.
 Every one of the 9 storm beacons anchors a district of the flat:
 dark, the district lies sunken 12 m down as a grey cracked basin
 that drags your runners and cracks your hull; haul the lens crank
@@ -76,7 +79,7 @@ Chrome. No network, no build step, no library.
 - `game/src/rivalSled.js` — Vessa racing the beacon line
 - `game/src/etchedChart.js` — the map that matches the world
 - `game/src/renderWorld.js` — dawn/day/dusk/storm phases, ranges, beacon columns, scene composition
-- `game/src/hud.js` — slim strip, bare counts, task pill, priced decision ribbon (~15% chrome)
+- `game/src/hud.js` — two blocks only: one giant hold counter and the priced decision ribbon; the world carries the rest
 - `game/src/main.js` — state, input, game loop
 - `main.ts` — hands the game in (copies `game/` + `screenshots/`, writes the dossier)
 

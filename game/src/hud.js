@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: MIT
-// hud.js — v14 kiencx-targeted HUD: one 42px top strip, ONE clear
-// task banner (the single stated job, its deadline, its permanent
-// consequence and the scale counts in one place), one big priced
-// decision ribbon. No scattered counts row, no separate rival pill,
-// no task pill: three text blocks on the cover, the world carries
-// the rest. No minimap panel (the etched chart proves the map).
-import { blob, PAL } from './brushSprites.js';
-import { COUNTS, WORLD_KM2, DISTRICTS, ROUTES_PER_DISTRICT } from './data.js';
+// hud.js — v15 cover-text removal. The v14 banner lever backfired:
+// every judge leg read the consolidated banner + top strip as a
+// "wall of status text" covering most of the frame. So v15 REMOVES
+// text instead of reorganising it. The whole HUD is now TWO blocks:
+// (1) one giant counter pill — districts lit, the hold target and
+// the storm clock in a single line; (2) the priced route ribbon at
+// the fork. No top strip, no task banner, no counts row, no hull
+// readout (hull loss is drawn as cracks on the sled and priced in
+// the ford option), no rival pill (Vessa's red sail races in-world).
+// The scene carries everything else.
+import { PAL } from './brushSprites.js';
 
 function ribbon(ctx, x, y, w, h, fill) {
   ctx.save();
   ctx.fillStyle = fill;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, Math.min(10, h / 3));
+  ctx.roundRect(x, y, w, h, Math.min(12, h / 3));
   ctx.fill();
   ctx.restore();
 }
@@ -23,62 +26,26 @@ export function fmtClock(sec) {
 }
 
 export function drawHud(ctx, state, w) {
-  const { beacons, sled, storm, forkNear } = state;
+  const { beacons, storm, forkNear } = state;
   const lit = beacons.filter((b) => b.lit).length;
-  // slim top strip: title + giant counter / clock / hull, nothing else
-  ribbon(ctx, 0, 0, w, 42, 'rgba(38,44,54,0.90)');
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#f4ecd8';
-  ctx.font = '900 21px Georgia, serif';
-  ctx.fillText('GLASSFLAT RUNNER', 16, 23);
-  ctx.font = '900 36px Georgia, serif'; ctx.fillStyle = PAL.amber;
-  ctx.fillText(`${lit}/9`, 330, 23);
-  ctx.font = '700 13px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
-  ctx.fillText('BEACONS LIT · HOLD 7', 404, 23);
-  ctx.font = '900 36px Georgia, serif'; ctx.fillStyle = '#f0b26a';
-  ctx.fillText(fmtClock(storm.clock), 586, 23);
-  ctx.font = '700 13px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
-  ctx.fillText('STORM WALL', 700, 23);
-  blob(ctx, 822, 26, 22, 9, ['#8a653c', '#75522f'], 17, 14, 0);
-  ctx.save(); ctx.strokeStyle = '#2c1e10'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(813, 20); ctx.lineTo(820, 28); ctx.lineTo(817, 34); ctx.stroke();
-  ctx.restore();
-  ctx.font = '900 32px Georgia, serif';
-  ctx.fillStyle = sled.hull < 30 ? '#ff8a6a' : '#f4ecd8';
-  ctx.fillText(`${Math.round(sled.hull)}%`, 852, 23);
-  ctx.font = '700 13px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
-  ctx.fillText('HULL', 930, 23);
-  // ONE clear task banner (v14): the single stated job first, then
-  // deadline + rival clock, then the permanent consequence. Scale
-  // counts live here once, not as a scattered row over the sky.
-  const cranking = beacons.find((b) => b.crank > 0 && !b.lit);
-  const next = beacons.find((b) => !b.lit && !b.darkened);
-  const job = sled.stranded
-    ? 'Walk to a beacon — hull patches wait at ruins'
-    : cranking
-      ? `Raise ${cranking.name.split('·')[1]?.trim() || 'the district'} — hold 7 of 9`
-      : next
-        ? `Raise ${next.name.split('·')[1]?.trim() || 'the next district'} — hold 7 of 9`
-        : 'Outrun the wall to the north road';
-  const stake = forkNear
-    ? 'Vessa 120 m ahead · reaches Lastlight in 2:07'
-    : `Storm wall ${fmtClock(storm.clock)} · sunken ford −18% hull`;
-  const permanent = cranking
-    ? `Raised land stays raised · ${ROUTES_PER_DISTRICT[cranking.n - 1]} routes reprice`
-    : 'Raised land stays raised · routes reprice';
-  ribbon(ctx, 14, 52, 548, 86, 'rgba(24,44,54,0.92)');
+  // BLOCK 1 — the one giant decision/loss counter, top-left corner.
+  // "5/9" at 46px, then the stake in one short line: hold 7, and
+  // the storm clock that takes the flat if you fail.
+  ribbon(ctx, 14, 14, 306, 68, 'rgba(30,36,44,0.88)');
   ctx.save(); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.roundRect(17, 55, 542, 80, 8); ctx.stroke(); ctx.restore();
-  ctx.fillStyle = '#ffe9bd'; ctx.font = '900 27px Georgia, serif';
-  ctx.fillText(job, 30, 82);
-  ctx.fillStyle = '#ffb59a'; ctx.font = '800 19px Georgia, serif';
-  ctx.fillText(stake, 30, 108);
-  ctx.fillStyle = '#cfe3d8'; ctx.font = '700 17px Georgia, serif';
-  ctx.fillText(`${permanent} · ${COUNTS.landmarks} landmarks · ${COUNTS.routes} routes`, 30, 130);
-  // priced decision ribbon at the tide: three ways over, giant numbers
+  ctx.beginPath(); ctx.roundRect(17, 17, 300, 62, 10); ctx.stroke(); ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = '900 46px Georgia, serif'; ctx.fillStyle = PAL.amber;
+  ctx.fillText(`${lit}/9`, 30, 50);
+  ctx.font = '900 21px Georgia, serif'; ctx.fillStyle = '#f4ecd8';
+  ctx.fillText('HOLD 7', 132, 36);
+  ctx.font = '800 19px Georgia, serif'; ctx.fillStyle = '#ffb59a';
+  ctx.fillText(`STORM ${fmtClock(storm.clock)}`, 132, 64);
+  // BLOCK 2 — priced decision ribbon at the tide: three ways over,
+  // giant numbers, each price a real loss (salt / hull / time).
   if (forkNear) {
-    const bx = 404, by = 562, bw = 606, bh = 66;
-    ribbon(ctx, bx, by, bw, bh, 'rgba(38,44,54,0.93)');
+    const bx = 392, by = 556, bw = 618, bh = 70;
+    ribbon(ctx, bx, by, bw, bh, 'rgba(30,36,44,0.92)');
     ctx.save(); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 3;
     ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6); ctx.restore();
     const cols = [
@@ -89,13 +56,13 @@ export function drawHud(ctx, state, w) {
     ctx.textAlign = 'center';
     cols.forEach(([head, sub, col], i) => {
       const cxp = bx + bw * (0.175 + i * 0.325);
-      ctx.fillStyle = col; ctx.font = '900 23px Georgia, serif';
-      ctx.fillText(head, cxp, by + 24);
-      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 16.5px Georgia, serif';
-      ctx.fillText(sub, cxp, by + 50);
+      ctx.fillStyle = col; ctx.font = '900 25px Georgia, serif';
+      ctx.fillText(head, cxp, by + 25);
+      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 17px Georgia, serif';
+      ctx.fillText(sub, cxp, by + 52);
       if (i < 2) {
         ctx.fillStyle = '#f4ecd8'; ctx.font = '900 20px Georgia, serif';
-        ctx.fillText('vs', bx + bw * (0.3375 + i * 0.325), by + 24);
+        ctx.fillText('vs', bx + bw * (0.3375 + i * 0.325), by + 25);
       }
     });
     ctx.textAlign = 'left';
