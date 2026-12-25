@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: MIT
+// renderWorld.js — scene composition: dithered sky bands, five parallax
+// ranges each paler with distance, low sun, perspective pan, entities
+// painter-sorted by depth, storm wall eating the west, hero sled large
+// in the foreground. Scene ~70% of frame; HUD stays slim.
+import { project, hazeAt, mixHex, seeded } from './projection.js';
+import { stroke, blob, shape, beaconTower, tent, cart, markerPost, ruinArch, gulls, PAL } from './brushSprites.js';
+import { drawGround, drawFork } from './glassPan.js';
+import { drawStormWall } from './stormWall.js';
+import { dustDevil, gustStreaks } from './wind.js';
+import { drawSled } from './sail.js';
+import { drawRivalAt } from './rivalSled.js';
+import { RUINS, CROSSINGS } from './data.js';
+
+function drawSky(ctx, w, horizon, t) {
+  const bands = [
+    ['#6f97b4', 0], ['#8fadc2', 0.34], ['#bcc0aa', 0.62],
+    ['#e3d3a4', 0.84], ['#f2dfae', 1],
+  ];
+  for (let i = 0; i < bands.length - 1; i++) {
+    const y0 = bands[i][1] * horizon, y1 = bands[i + 1][1] * horizon;
+    ctx.fillStyle = bands[i][0];
+    ctx.fillRect(0, y0, w, y1 - y0 + 2);
+    // dithered brush banding at the seam
+    const rnd = seeded(100 + i);
+    for (let j = 0; j < 60; j++) {
+      stroke(ctx, rnd() * w, y1 - 4 + rnd() * 8, 40 + rnd() * 90, 0,
+        3.4, bands[i + 1][0], rnd, 0.5);
+    }
+  }
+  // low sun west, long light
+  const sx = w * 0.80, sy = horizon - 96;
+  const g = ctx.createRadialGradient(sx, sy, 4, sx, sy, 190);
+  g.addColorStop(0, 'rgba(255,232,180,0.98)');
+  g.addColorStop(0.18, 'rgba(255,214,140,0.75)');
+  g.addColorStop(1, 'rgba(255,214,140,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(sx, sy, 190, 0, Math.PI * 2); ctx.fill();
+  blob(ctx, sx, sy, 30, 30, ['#fff3d0', '#ffe3a0'], 55, 20, 0);
+  // high cloud strokes
+  const rnd = seeded(300);
+  for (let i = 0; i < 26; i++) {
+    const cx = ((rnd() * 1300 + t * (4 + rnd() * 6)) % 1200) - 90;
+    const cy = 24 + rnd() * 110;
+    stroke(ctx, cx, cy, 70 + rnd() * 150, -0.03, 5 + rnd() * 7,
+      i % 3 ? 'rgba(244,238,222,0.55)' : 'rgba(190,200,208,0.5)', rnd, 0.7);
+  }
+}
+
+function drawRanges(ctx, w, horizon, cam) {
+  // five layered ranges, paler/bluer/lower-contrast with distance
+  const layers = [
+    { base: horizon - 58, amp: 54, color: '#a7b8c6', seed: 11, par: 6 },
+    { base: horizon - 40, amp: 66, color: '#93a7b8', seed: 23, par: 12 },
+    { base: horizon - 24, amp: 58, color: '#7f95a9', seed: 37, par: 22 },
+    { base: horizon - 10, amp: 46, color: '#6d8296', seed: 49, par: 36 },
+    { base: horizon + 2, amp: 34, color: '#5d7182', seed: 61, par: 54 },
+  ];
+  for (const L of layers) {
+    const rnd = seeded(L.seed);
+    const peaks = [];
+    for (let x = -60; x <= w + 60; x += 46) {
+      const n = Math.sin(x * 0.008 + L.seed) * 0.55 + Math.sin(x * 0.021 + L.seed * 2) * 0.45;
+      peaks.push({ x: x - (cam.x % 400) / 400 * L.par, y: L.base - (n * 0.5 + 0.5) * L.amp });
+    }
+    // fill silhouette with horizontal brush bands
+    for (let band = 0; band < 3; band++) {
+      const v = band / 3;
+      ctx.save(); ctx.globalAlpha = 0.92;
+      ctx.fillStyle = mixHex(L.color, '#e8d9b0', v * 0.22);
+      ctx.beginPath();
+      peaks.forEach((p, i) => {
+        const y = p.y + v * (horizon + 14 - p.y);
+        if (i === 0) ctx.moveTo(p.x, y); else ctx.lineTo(p.x, y);
+      });
+      ctx.lineTo(w + 60, horizon + 16); ctx.lineTo(-60, horizon + 16);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    // broken ridge-line strokes
+    for (let i = 0; i < peaks.length - 1; i++) {
+      const p = peaks[i], q = peaks[i + 1];
+      stroke(ctx, p.x, p.y, Math.hypot(q.x - p.x, q.y - p.y),
+        Math.atan2(q.y - p.y, q.x - p.x), 4.5, mixHex(L.color, '#f4ecd8', 0.35), rnd, 0.8);
+    }
+  }
+}
+
+export function renderWorld(ctx, state, w = 1024, h = 640) {
+  const { cam, sled, beacons, storm, rival, wind, t, fork, heroScale, stormClose } = state;
+  drawSky(ctx, w, cam.horizon, t);
+  drawRanges(ctx, w, cam.horizon, cam);
+  drawGround(ctx, cam, w, h);
+  if (fork) drawFork(ctx, cam, fork, t);
+  gustStreaks(ctx, w, cam.horizon, t, wind.strength);
+
+  // collect world entities, painter-sort far to near
+  const ents = [];
+  const add = (wx, wy, draw) => {
+    const p = project(cam, wx, wy, w);
+    if (p && p.ahead < 2300 && p.x > -220 && p.x < w + 220) ents.push({ p, draw });
+  };
+  for (const b of beacons) {
+    add(b.x, b.y, (p) => {
+      if (p.ahead < 120) return;
+      const bh = Math.min(320, 92000 / p.ahead, Math.max(40, p.y - 104));
+      if (bh < 7) return;
+      beaconTower(ctx, p.x, p.y, bh, {
+        lit: b.lit, dark: !b.lit, haze: hazeAt(p.ahead),
+        seed: b.n * 131, glint: state.glintBeacon === b.n,
+      });
+      if (bh > 150 && p.x > 190 && p.x < 860) {
+        ctx.save(); ctx.textAlign = 'center';
+        ctx.font = `800 ${Math.min(21, bh * 0.085)}px Georgia, serif`;
+        ctx.fillStyle = 'rgba(52,40,24,0.92)';
+        ctx.fillText(b.name, p.x, p.y + 22);
+        ctx.restore();
+      }
+      // village tents at the tower foot
+      if (bh > 70) {
+        tent(ctx, p.x - bh * 0.34, p.y + 4, bh * 0.20, b.n * 71, hazeAt(p.ahead));
+        tent(ctx, p.x + bh * 0.36, p.y + 6, bh * 0.16, b.n * 73, hazeAt(p.ahead));
+      }
+      if (b.crank > 0 && !b.lit) {
+        ctx.save();
+        ctx.strokeStyle = PAL.amber; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(p.x, p.y - bh * 0.5, bh * 0.22, -Math.PI / 2, -Math.PI / 2 + b.crank * Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+  for (const r of RUINS) {
+    add(r.x, r.y, (p) => {
+      const s = Math.min(120, 34000 / p.ahead);
+      if (s > 9) ruinArch(ctx, p.x, p.y, s, r.x, hazeAt(p.ahead));
+    });
+  }
+  // marker posts diminishing to dots along the postline
+  for (let i = 0; i < 26; i++) {
+    const wx = 1080 + Math.sin(i * 0.7) * 90, wy = 300 + i * 112;
+    add(wx, wy, (p) => {
+      const s = Math.min(74, 21000 / p.ahead);
+      if (s > 5) markerPost(ctx, p.x, p.y, s, 900 + i * 17, hazeAt(p.ahead));
+    });
+  }
+  // three-cart caravan deep in frame, scale figures
+  for (let i = 0; i < 3; i++) {
+    add(state.caravan.x + i * 95, state.caravan.y + i * 26, (p) => {
+      const s = Math.min(86, 26000 / p.ahead);
+      if (s > 8) cart(ctx, p.x, p.y, s, 1200 + i * 29, hazeAt(p.ahead));
+    });
+  }
+  // rival sled at scale
+  add(rival.x, rival.y, (p) => {
+    const s = Math.min(118, 34000 / p.ahead);
+    if (s > 14) {
+      drawRivalAt(ctx, p.x, p.y, s, t);
+      if (s > 46) {
+        ctx.save(); ctx.textAlign = 'center';
+        ctx.font = '800 17px Georgia, serif'; ctx.fillStyle = 'rgba(110,44,32,0.95)';
+        ctx.fillText('Vessa', p.x, p.y + 20); ctx.restore();
+      }
+    }
+  });
+  // dust devils announcing gusts
+  for (const d of state.devils) {
+    add(d.x, d.y, (p) => {
+      const hh = Math.min(230, 76000 / p.ahead);
+      if (hh > 26) dustDevil(ctx, p.x, p.y, hh, t, d.seed);
+    });
+  }
+  // signpost at the fork with priced boards
+  if (fork) {
+    add(fork.x + 60, fork.y + 30, (p) => {
+      const s = Math.min(118, 34000 / p.ahead);
+      if (s < 30) return;
+      const rnd = seeded(2027);
+      stroke(ctx, p.x, p.y, s, -Math.PI / 2, Math.max(2.4, s * 0.045), '#5d4326', rnd, 1);
+      shape(ctx, [[p.x-s*0.78,p.y-s*0.98],[p.x+s*0.08,p.y-s*0.94],[p.x+s*0.08,p.y-s*0.74],[p.x-s*0.78,p.y-s*0.78]], ['#e8d9b0', '#d9c28c'], 31, 14, -0.04);
+      shape(ctx, [[p.x-s*0.08,p.y-s*0.74],[p.x+s*0.78,p.y-s*0.78],[p.x+s*0.78,p.y-s*0.58],[p.x-s*0.08,p.y-s*0.54]], ['#9db4c6', '#8299ad'], 37, 14, 0.04);
+      ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#3d2c16';
+      ctx.font = `900 ${Math.max(11, s * 0.105)}px Georgia, serif`;
+      ctx.fillText('PAN 4:10', p.x - s * 0.35, p.y - s * 0.86 + s * 0.04);
+      ctx.fillText('RIDGE 7:45', p.x + s * 0.35, p.y - s * 0.66 + s * 0.04);
+      ctx.restore();
+    });
+  }
+  ents.sort((a, b) => b.p.ahead - a.p.ahead);
+  for (const e of ents) e.draw(e.p);
+
+  // storm wall over the west, in front of ranges, behind hero
+  drawStormWall(ctx, w, h, cam.horizon, t, stormClose);
+  gulls(ctx, w * 0.62, 118, 11, t, 424);
+  // hero sled large foreground
+  if (!sled.stranded) {
+    drawSled(ctx, state.heroX, state.heroY, heroScale, {
+      t, heel: sled.heel, trim: sled.trim, hull: sled.hull, seed: 7,
+    });
+  } else {
+    // stranded: runner on foot beside the cracked sled
+    drawSled(ctx, state.heroX - 90, state.heroY, heroScale * 0.82, {
+      t, heel: 0.16, trim: 0.15, hull: 0, seed: 7,
+    });
+    blob(ctx, state.heroX + 120, state.heroY - 66, 20, 52, [PAL.coat, '#743126'], 77, 26, Math.PI / 2);
+    blob(ctx, state.heroX + 122, state.heroY - 132, 15, 16, ['#c98d64'], 79, 12, 0);
+    for (let i = 0; i < 10; i++) {
+      stroke(ctx, state.heroX + 112, state.heroY - 118 + i * 2, 52, Math.PI - 0.2 + Math.sin(t * 6 - i) * 0.1,
+        5, PAL.scarf, seeded(80 + i), 0.97);
+    }
+  }
+}

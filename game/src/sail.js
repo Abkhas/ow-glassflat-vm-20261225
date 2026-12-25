@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: MIT
+// sail.js — the wind-sled and its runner: inertia, heel, trim, runner
+// spray, and the hero figure hauling the sail rope with both hands,
+// scarf and coat streaming. The character is large in the foreground,
+// back three-quarter, so a still frame already reads as sailing.
+import { stroke, blob, shape, PAL } from './brushSprites.js';
+import { seeded } from './projection.js';
+
+export function makeSled() {
+  return {
+    x: 1150, y: 1050, heading: 0, speed: 0, heel: 0, trim: 0.7,
+    hull: 62, stranded: false, walkX: 0, walkY: 0, spray: 0,
+  };
+}
+
+// Physics: wind pushes, trim trades speed for heel, pan cracks hull.
+export function stepSled(sled, input, wind, terrain, dt) {
+  if (sled.stranded) {
+    const sp = 55 * dt;
+    if (input.left) sled.walkX -= sp;
+    if (input.right) sled.walkX += sp;
+    if (input.up) sled.walkY += sp;
+    if (input.down) sled.walkY -= sp;
+    return;
+  }
+  if (input.left) sled.heading -= 0.85 * dt * (0.4 + sled.speed / 160);
+  if (input.right) sled.heading += 0.85 * dt * (0.4 + sled.speed / 160);
+  if (input.up) sled.trim = Math.min(1, sled.trim + 0.7 * dt);
+  if (input.down) sled.trim = Math.max(0.1, sled.trim - 0.7 * dt);
+  const rel = Math.cos(sled.heading - wind.dir);
+  const drive = wind.strength * (0.35 + 0.65 * Math.max(0, rel)) * sled.trim;
+  const drag = terrain === 'ridge' ? 0.55 : 1;
+  const target = drive * 150 * drag;
+  sled.speed += (target - sled.speed) * Math.min(1, dt * 0.8);
+  sled.heel += ((wind.gust * sled.trim * 0.16) - sled.heel) * Math.min(1, dt * 3);
+  sled.x += Math.sin(sled.heading) * sled.speed * dt;
+  sled.y += Math.cos(sled.heading) * sled.speed * dt;
+  sled.x = Math.max(60, Math.min(2340, sled.x));
+  sled.y = Math.max(60, Math.min(3140, sled.y));
+  sled.spray = sled.speed / 150;
+  if (terrain === 'pan' && sled.speed > 85) {
+    sled.hull -= dt * (sled.speed - 85) * 0.045;
+    if (sled.hull <= 0) { sled.hull = 0; sled.stranded = true; sled.walkX = sled.x; sled.walkY = sled.y; }
+  }
+}
+
+// Draw the hero sled at screen (x, baseY), scale s (height ~ s px).
+// Silhouettes first so it reads at 192px, brush texture clipped inside.
+export function drawSled(ctx, x, baseY, s, opts) {
+  const { t = 0, heel = 0.06, trim = 0.7, hull = 62, sailColor = PAL.sail, seed = 7 } = opts;
+  const rnd = seeded(seed);
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.rotate(heel);
+  const u = s / 100;
+  // long soft shadow east
+  ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = '#5a4a30';
+  ctx.beginPath(); ctx.ellipse(30 * u, 2 * u, 72 * u, 8 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  // runner spray behind, salt-white strokes
+  for (let i = 0; i < 22; i++) {
+    stroke(ctx, (-50 - rnd() * 40) * u, -rnd() * 13 * u, (9 + rnd() * 18) * u,
+      Math.PI + (rnd() - 0.5) * 0.45, Math.max(1.3, 2.4 * u),
+      i % 3 ? '#f7f0dc' : '#e3d3a8', rnd, 0.7);
+  }
+  // runners: two curved blades with upturned tips
+  for (const off of [0, 7]) {
+    ctx.save(); ctx.strokeStyle = '#6e4f30'; ctx.lineWidth = Math.max(2, 3.6 * u); ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-58 * u, (-2 + off * 0.4) * u);
+    ctx.quadraticCurveTo(0, (3 + off * 0.4) * u, 52 * u, (-4 + off * 0.4) * u);
+    ctx.quadraticCurveTo(62 * u, (-7 + off * 0.4) * u, 64 * u, -14 * u);
+    ctx.stroke(); ctx.restore();
+  }
+  // hull: planked boat body silhouette, rim light on top edge
+  shape(ctx, [[-56*u,-16*u],[-48*u,-34*u],[44*u,-36*u],[60*u,-24*u],[48*u,-10*u],[-40*u,-8*u]],
+    ['#8a653c', '#75522f', '#9a7444'], seed + 11, 44, 0);
+  ctx.save(); ctx.strokeStyle = '#f0d9a0'; ctx.lineWidth = Math.max(1.6, 2.6 * u);
+  ctx.beginPath(); ctx.moveTo(-48 * u, -34 * u); ctx.lineTo(44 * u, -36 * u); ctx.stroke(); ctx.restore();
+  // hull cracks spread as hull falls — the loss drawn on the object
+  const cracks = Math.round((100 - hull) / 9);
+  ctx.save(); ctx.strokeStyle = 'rgba(46,32,18,0.72)'; ctx.lineWidth = Math.max(1, 1.3 * u); ctx.lineCap = 'round';
+  for (let i = 0; i < cracks; i++) {
+    const cx0 = (-38 + i * 13) * u, cy0 = -32 * u;
+    ctx.beginPath(); ctx.moveTo(cx0, cy0);
+    ctx.lineTo(cx0 + 6 * u, cy0 + 7 * u); ctx.lineTo(cx0 + 2 * u, cy0 + 13 * u);
+    ctx.lineTo(cx0 + 9 * u, cy0 + 19 * u); ctx.stroke();
+  }
+  ctx.restore();
+  // mast
+  ctx.save(); ctx.strokeStyle = '#5d4326'; ctx.lineWidth = Math.max(2.2, 4.6 * u); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(8 * u, -32 * u); ctx.lineTo(14 * u, -158 * u); ctx.stroke(); ctx.restore();
+  // sail: bellied silhouette, cream, shaded foot, amber emblem
+  const belly = (0.5 + trim * 0.55) * 30 * u;
+  const luff = Math.sin(t * 7) * 2.4 * u * (1.1 - trim);
+  const sailPts = [];
+  for (let i = 0; i <= 8; i++) {
+    const v = i / 8;
+    sailPts.push([14*u + (-64*u - 14*u) * v - Math.sin(v * Math.PI) * belly * 0.5 + luff * Math.sin(v * Math.PI),
+                  -158*u + (-40*u + 158*u) * v]);
+  }
+  for (let i = 8; i >= 0; i--) {
+    const v = i / 8;
+    sailPts.push([14*u + (10*u - 14*u) * v + Math.sin(v * Math.PI) * belly * 0.34,
+                  -158*u + (-42*u + 158*u) * v]);
+  }
+  const sailCols = sailColor === PAL.sail ? [PAL.sail, '#e8cf9e', PAL.sailShade] : [sailColor, '#d98a70', '#c9745c'];
+  shape(ctx, sailPts, sailCols, seed + 17, 70, 0.25);
+  // sail seams
+  ctx.save(); ctx.strokeStyle = 'rgba(150,118,72,0.55)'; ctx.lineWidth = Math.max(1.1, 1.5 * u);
+  for (let i = 1; i < 5; i++) {
+    const v = i / 5;
+    ctx.beginPath();
+    ctx.moveTo(14*u + (-64*u - 14*u) * v - Math.sin(v*Math.PI)*belly*0.5, (-158 + 118*v) * u);
+    ctx.quadraticCurveTo(-18*u, (-158 + 118*v + 6) * u, 12*u, (-158 + 116*v) * u);
+    ctx.stroke();
+  }
+  ctx.restore();
+  blob(ctx, -20 * u, -106 * u, 13 * u, 13 * u, [PAL.amber, '#e89a34'], seed + 21, 16, 0);
+  blob(ctx, -20 * u, -106 * u, 6 * u, 6 * u, ['#8a3b2e'], seed + 23, 8, 0);
+  // boom + rope to runner's hands
+  ctx.save(); ctx.strokeStyle = '#5d4326'; ctx.lineWidth = Math.max(2, 3.6 * u); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-64 * u, -40 * u); ctx.lineTo(12 * u, -42 * u); ctx.stroke();
+  ctx.strokeStyle = 'rgba(70,50,28,0.95)'; ctx.lineWidth = Math.max(1.4, 2 * u);
+  ctx.beginPath(); ctx.moveTo(-54 * u, -44 * u);
+  ctx.quadraticCurveTo(-24 * u, -56 * u, 22 * u, -64 * u); ctx.stroke(); ctx.restore();
+  // runner: back three-quarter, hauling rope, coat + scarf streaming
+  const rx = 36 * u, ry = -34 * u;
+  // legs braced on the hull
+  ctx.save(); ctx.strokeStyle = '#3d4654'; ctx.lineWidth = Math.max(3, 7 * u); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(rx - 2*u, ry - 26*u); ctx.lineTo(rx - 14*u, ry + 2*u); ctx.stroke();
+  ctx.strokeStyle = '#333d49';
+  ctx.beginPath(); ctx.moveTo(rx + 6*u, ry - 26*u); ctx.lineTo(rx + 16*u, ry + 2*u); ctx.stroke(); ctx.restore();
+  // coat silhouette leaning into the haul
+  shape(ctx, [[rx-15*u,ry-8*u],[rx-17*u,ry-44*u],[rx-6*u,ry-60*u],[rx+10*u,ry-62*u],
+              [rx+17*u,ry-40*u],[rx+14*u,ry-10*u],[rx+2*u,ry-4*u]],
+    [PAL.coat, '#743126', '#9a4636'], seed + 31, 40, Math.PI / 2 - 0.2);
+  // coat tail streaming west
+  shape(ctx, [[rx-14*u,ry-16*u],[rx-46*u,ry-26*u + Math.sin(t*5)*3*u],[rx-42*u,ry-12*u],[rx-13*u,ry-6*u]],
+    ['#743126', PAL.coat], seed + 33, 18, 0);
+  // arms hauling rope, both hands forward-down
+  ctx.save(); ctx.strokeStyle = '#743126'; ctx.lineWidth = Math.max(2.6, 6 * u); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(rx - 8*u, ry - 50*u); ctx.lineTo(rx - 30*u, ry - 34*u); ctx.stroke();
+  ctx.strokeStyle = PAL.coat;
+  ctx.beginPath(); ctx.moveTo(rx + 4*u, ry - 48*u); ctx.lineTo(rx - 24*u, ry - 28*u); ctx.stroke(); ctx.restore();
+  blob(ctx, rx - 28 * u, ry - 31 * u, 5 * u, 5 * u, ['#c98d64'], seed + 37, 6, 0);
+  // head + hood + rim light
+  blob(ctx, rx + 3 * u, ry - 70 * u, 11 * u, 12 * u, ['#c98d64', '#b57a52'], seed + 41, 12, Math.PI / 2);
+  shape(ctx, [[rx-10*u,ry-66*u],[rx-8*u,ry-84*u],[rx+6*u,ry-88*u],[rx+15*u,ry-76*u],[rx+12*u,ry-64*u],[rx-2*u,ry-62*u]],
+    ['#5d3327', '#743126'], seed + 43, 18, 0.3);
+  ctx.save(); ctx.strokeStyle = '#f0d9a0'; ctx.lineWidth = Math.max(1.4, 2.2 * u);
+  ctx.beginPath(); ctx.moveTo(rx + 13*u, ry - 80*u); ctx.quadraticCurveTo(rx + 16*u, ry - 68*u, rx + 12*u, ry - 58*u); ctx.stroke(); ctx.restore();
+  // scarf streaming long west: one wavy ribbon silhouette
+  const scarfTop = [], scarfBot = [];
+  for (let i = 0; i <= 12; i++) {
+    const v = i / 12;
+    const sx = rx - 4*u - v * 60*u;
+    const sy = ry - 62*u + Math.sin(t * 6 - v * 7) * 5*u - v * 7*u;
+    scarfTop.push([sx, sy - (4.5 - v * 2) * u]);
+    scarfBot.unshift([sx, sy + (4.5 - v * 2) * u]);
+  }
+  shape(ctx, [...scarfTop, ...scarfBot], [PAL.scarf, '#c98a2c'], seed + 51, 22, 0);
+  ctx.restore();
+}

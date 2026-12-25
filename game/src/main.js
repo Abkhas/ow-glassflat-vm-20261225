@@ -1,0 +1,225 @@
+// SPDX-License-Identifier: MIT
+// main.js — state, input and the game loop. Sail the glass pan or the
+// ridge road, relight 9 beacons before the storm wall crosses the flat,
+// beat Vessa to Beacon 6, discover 12 buried ruins. One storm crossing
+// is about 12 minutes; win is 7+ of 9 lit when the wall passes.
+import { makeCamera } from './projection.js';
+import { makeSled, stepSled } from './sail.js';
+import { makeWind, stepWind } from './wind.js';
+import { terrainAt } from './glassPan.js';
+import { makeBeacons, stepCrank, nextDark, gradeRun, litCount } from './beacons.js';
+import { makeStorm, stepStorm } from './stormWall.js';
+import { makeRival, stepRival } from './rivalSled.js';
+import { renderWorld } from './renderWorld.js';
+import { drawChart } from './etchedChart.js';
+import { drawHud, fmtClock } from './hud.js';
+import { RUINS, CROSSINGS } from './data.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+const W = 1024, H = 640;
+
+function freshState() {
+  const sled = makeSled();
+  const cam = makeCamera();
+  return {
+    sled, cam,
+    beacons: makeBeacons(),
+    storm: makeStorm(),
+    rival: makeRival(),
+    wind: makeWind(),
+    t: 0, paused: false, chart: false, over: false, muted: false,
+    trail: [{ x: sled.x, y: sled.y }],
+    caravan: { x: 1560, y: 1620 },
+    devils: [
+      { x: 760, y: 1500, seed: 41 }, { x: 1680, y: 1980, seed: 43 },
+      { x: 520, y: 2350, seed: 47 },
+    ],
+    fork: { x: 1150, y: 1330 },
+    heroX: 292, heroY: 618, heroScale: 196, stormClose: 0.22,
+    glintBeacon: 6, forkNear: true, seed: 1,
+  };
+}
+
+let state = freshState();
+const input = { left: false, right: false, up: false, down: false, crank: false };
+
+function announce(msg) { if (statusEl) statusEl.textContent = msg; }
+
+function beep(freq) {
+  if (state.muted) return;
+  try {
+    const ac = beep.ac || (beep.ac = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq; o.type = 'sine';
+    g.gain.setValueAtTime(0.06, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.35);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.36);
+  } catch (e) { /* sound is optional */ }
+}
+
+// Deterministic screenshot states: ?shot=1..4 renders one frozen,
+// mid-run frame of the real game (cover fork / chart / relight / storm).
+const shot = new URLSearchParams(location.search).get('shot');
+function applyShot(n) {
+  state.t = 3.7;
+  state.sled.trim = 0.82; state.sled.heel = 0.07; state.sled.speed = 118;
+  if (n === '1') {
+    // cover: fork ahead, Beacon 6 dark on horizon, Vessa deep, storm west
+    state.sled.x = 1100; state.sled.y = 1050; state.sled.hull = 62;
+    state.cam.x = 1100; state.cam.y = 1050; state.cam.heading = 0;
+    state.fork = { x: 1150, y: 1330 }; state.forkNear = true;
+    state.rival.x = 1410; state.rival.y = 1640;
+    state.caravan = { x: 1470, y: 1700 };
+    state.storm.clock = 390; state.stormClose = 0.20;
+    state.glintBeacon = 6;
+  } else if (n === '2') {
+    state.chart = true; state.forkNear = false;
+    state.sled.x = 1240; state.sled.y = 1420; state.sled.hull = 62;
+    state.rival.x = 1450; state.rival.y = 1620;
+    state.storm.x = 260; state.storm.clock = 390;
+    state.trail = [
+      { x: 1150, y: 420 }, { x: 980, y: 760 }, { x: 1150, y: 1050 },
+      { x: 1240, y: 1420 },
+    ];
+    RUINS[0].found = true; RUINS[3].found = true; RUINS[5].found = true;
+  } else if (n === '3') {
+    // beacon relight: crank act at Beacon 6, column rising, tents, Vessa
+    state.beacons[5].lit = true; state.beacons[5].held = true;
+    state.sled.x = 1120; state.sled.y = 1660; state.sled.hull = 54;
+    state.cam.x = 1120; state.cam.y = 1660; state.cam.heading = 0.04;
+    state.fork = null; state.forkNear = false;
+    state.rival.x = 1310; state.rival.y = 1980;
+    state.caravan = { x: 900, y: 2050 };
+    state.storm.clock = 312; state.stormClose = 0.34;
+    state.glintBeacon = 7;
+    state.heroX = 262; state.heroScale = 186;
+  } else if (n === '4') {
+    // storm wall towering over the ridge road, hull cracked, dark beacon
+    state.sled.x = 1760; state.sled.y = 1500; state.sled.hull = 38;
+    state.sled.heading = 0.1;
+    state.cam.x = 1760; state.cam.y = 1500; state.cam.heading = 0.1;
+    state.fork = null; state.forkNear = false;
+    state.rival.x = 1980; state.rival.y = 2150;
+    state.caravan = { x: 1950, y: 1900 };
+    state.storm.clock = 196; state.stormClose = 0.78;
+    state.glintBeacon = 8;
+    state.heroX = 322; state.heroScale = 202;
+  }
+}
+
+function step(dt) {
+  if (state.paused || state.over) return;
+  state.t += dt;
+  stepWind(state.wind, dt);
+  const terrain = terrainAt(state.sled.x, state.sled.y);
+  stepSled(state.sled, input, state.wind, terrain, dt);
+  const before = litCount(state.beacons);
+  const active = stepCrank(state.beacons, state.sled, input.crank, dt);
+  if (litCount(state.beacons) > before) { beep(880); announce('Beacon relit'); }
+  if (active && input.crank) announce(`Cranking ${active.name}`);
+  stepRival(state.rival, state.beacons, dt);
+  stepStorm(state.storm, state.beacons, dt);
+  state.stormClose = Math.min(0.95, 0.14 + (state.storm.x / 2400) * 0.9);
+  // camera follows with look-ahead toward heading
+  const la = 190;
+  state.cam.x += ((state.sled.x + Math.sin(state.sled.heading) * la * 0.35) - state.cam.x) * Math.min(1, dt * 2.4);
+  state.cam.y += ((state.sled.y + Math.cos(state.sled.heading) * la * 0.35) - state.cam.y) * Math.min(1, dt * 2.4);
+  state.cam.heading += (state.sled.heading - state.cam.heading) * Math.min(1, dt * 2.2);
+  state.heroX = 292 + Math.sin(state.t * 1.3) * 4;
+  // fork proximity for the priced ribbon
+  state.forkNear = CROSSINGS.some((c) => Math.hypot(c.x - state.sled.x, c.y - state.sled.y) < 330)
+    || Math.hypot(state.fork.x - state.sled.x, state.fork.y - state.sled.y) < 420;
+  const nd = nextDark(state.beacons, state.sled.y);
+  state.glintBeacon = nd ? nd.n : -1;
+  // trail ink + ruin discovery
+  const last = state.trail[state.trail.length - 1];
+  if (Math.hypot(state.sled.x - last.x, state.sled.y - last.y) > 60) {
+    state.trail.push({ x: state.sled.x, y: state.sled.y });
+  }
+  for (const r of RUINS) {
+    if (!r.found && Math.hypot(r.x - state.sled.x, r.y - state.sled.y) < 110) {
+      r.found = true;
+      state.sled.hull = Math.min(100, state.sled.hull + 22);
+      if (state.sled.stranded && state.sled.hull > 0) state.sled.stranded = false;
+      beep(660); announce(`Discovered ${r.name}: hull patched`);
+    }
+  }
+  if (state.storm.clock <= 0 || state.storm.x > 2350) state.over = true;
+}
+
+function drawGrade() {
+  ctx.fillStyle = 'rgba(28,34,42,0.92)'; ctx.fillRect(0, 0, W, H);
+  const g = gradeRun(state.beacons);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8';
+  ctx.font = '900 46px Georgia, serif';
+  ctx.fillText(g.won ? 'THE NORTH ROAD HOLDS' : 'THE STORM TOOK THE FLAT', W / 2, 110);
+  ctx.font = '800 30px Georgia, serif'; ctx.fillStyle = '#ffb84d';
+  ctx.fillText(`${g.lit}/9 beacons lit when the wall passed`, W / 2, 158);
+  ctx.font = '20px Georgia, serif'; ctx.fillStyle = '#e6dcc2'; ctx.textAlign = 'left';
+  g.lines.forEach((l, i) => ctx.fillText(l, W / 2 - 230, 214 + i * 34));
+  ctx.textAlign = 'center'; ctx.font = '700 19px Georgia, serif';
+  ctx.fillText('R — sail a new crossing (new seed)', W / 2, 580);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  if (state.chart) {
+    drawChart(ctx, state, W, H);
+    return;
+  }
+  renderWorld(ctx, state, W, H);
+  drawHud(ctx, state, W);
+  if (state.paused) {
+    ctx.fillStyle = 'rgba(28,34,42,0.55)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#f4ecd8'; ctx.font = '900 44px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText('PAUSED — P to sail on', W / 2, H / 2);
+  }
+  if (state.over) drawGrade();
+}
+
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'arrowleft') input.left = true;
+  if (k === 'd' || k === 'arrowright') input.right = true;
+  if (k === 'w' || k === 'arrowup') input.up = true;
+  if (k === 's' || k === 'arrowdown') input.down = true;
+  if (k === 'shift') input.up = true;
+  if (k === 'e') input.crank = true;
+  if (k === 'm') state.chart = !state.chart;
+  if (k === 'p') state.paused = !state.paused;
+  if (k === 'r' && state.over) { state = freshState(); }
+  if (k === '0') state.muted = !state.muted;
+});
+addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'arrowleft') input.left = false;
+  if (k === 'd' || k === 'arrowright') input.right = false;
+  if (k === 'w' || k === 'arrowup' || k === 'shift') input.up = false;
+  if (k === 's' || k === 'arrowdown') input.down = false;
+  if (k === 'e') input.crank = false;
+});
+canvas.addEventListener('pointerdown', (e) => {
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width;
+  if (x < 0.4) input.left = true; else if (x > 0.6) input.right = true; else input.crank = true;
+});
+addEventListener('pointerup', () => { input.left = input.right = input.crank = false; });
+
+if (shot) {
+  applyShot(shot);
+  draw();
+  document.title = `GLASSFLAT shot ${shot} ready`;
+} else {
+  let last = performance.now();
+  const frame = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    step(dt);
+    draw();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  announce('GLASSFLAT RUNNER: sail north, relight 9 beacons before the storm wall');
+}

@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: MIT
+// etchedChart.js — the map: an etched-glass chart whose basin, beacon
+// and ridge geometry matches the world at a glance. Ink appears only
+// where sailed; the storm edge is drawn where last seen.
+import { WORLD, BASINS, RUINS } from './data.js';
+import { stroke, blob, PAL } from './brushSprites.js';
+import { seeded } from './projection.js';
+
+export function drawChart(ctx, state, w, h) {
+  const { beacons, sled, storm, rival, trail } = state;
+  // dark slate backing, chart plate centred
+  ctx.fillStyle = 'rgba(28,34,42,0.88)';
+  ctx.fillRect(0, 0, w, h);
+  const px = 150, py = 46, pw = 560, ph = 548;
+  const sx = (x) => px + (x / WORLD.w) * pw;
+  const sy = (y) => py + ph - (y / WORLD.d) * ph;
+  // glass plate with brushed tint
+  ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+  blob(ctx, px + pw / 2, py + ph / 2, pw * 0.56, ph * 0.54, ['#e6d7ae', '#dcc491', '#eeddb4'], 61, 70, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+  // basins
+  for (const b of BASINS) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(110,88,52,0.65)'; ctx.lineWidth = 2.4;
+    ctx.setLineDash([9, 7]);
+    ctx.beginPath();
+    ctx.ellipse(sx(b.x), sy(b.y), (b.rx / WORLD.w) * pw, (b.ry / WORLD.d) * ph, 0, 0, Math.PI * 2);
+    ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#5d4a2c';
+    ctx.font = '700 17px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(b.name.toUpperCase(), sx(b.x), sy(b.y) + (b.ry / WORLD.d) * ph - 8);
+  }
+  // ridge road matching world geometry
+  ctx.save(); ctx.strokeStyle = 'rgba(110,80,46,0.9)'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let y = 0; y <= WORLD.d; y += 80) {
+    const cx = 1750 + Math.sin(y * 0.0016) * 260;
+    if (y === 0) ctx.moveTo(sx(cx), sy(y)); else ctx.lineTo(sx(cx), sy(y));
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(70,50,28,0.8)'; ctx.lineWidth = 2;
+  ctx.stroke(); ctx.restore();
+  // storm edge where last seen: ochre wash west of the line
+  const stormPx = sx(storm.x + 190);
+  const g = ctx.createLinearGradient(px, 0, stormPx, 0);
+  g.addColorStop(0, 'rgba(150,104,42,0.92)');
+  g.addColorStop(1, 'rgba(196,152,84,0.25)');
+  ctx.fillStyle = g;
+  ctx.fillRect(px, py, Math.max(0, stormPx - px), ph);
+  const rnd = seeded(88);
+  for (let i = 0; i < 60; i++) {
+    stroke(ctx, px + rnd() * Math.max(10, stormPx - px), py + rnd() * ph,
+      30 + rnd() * 60, (rnd() - 0.5) * 0.4, 6 + rnd() * 9, 'rgba(125,85,31,0.55)', rnd, 0.7);
+  }
+  // inked trail where sailed
+  ctx.save(); ctx.strokeStyle = '#7a3b2e'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath();
+  trail.forEach((p, i) => { if (i === 0) ctx.moveTo(sx(p.x), sy(p.y)); else ctx.lineTo(sx(p.x), sy(p.y)); });
+  ctx.stroke(); ctx.restore();
+  // ruins found
+  ctx.font = '15px Georgia, serif';
+  for (const r of RUINS) {
+    if (!r.found) continue;
+    ctx.fillStyle = '#6b5636'; ctx.textAlign = 'left';
+    ctx.fillText('✦ ' + r.name, sx(r.x) + 8, sy(r.y));
+    blob(ctx, sx(r.x), sy(r.y), 5, 5, ['#8a6c3c'], r.x, 6, 0);
+  }
+  // beacons: lit amber, dark hollow, storm-taken crossed
+  for (const b of beacons) {
+    const bx = sx(b.x), by = sy(b.y);
+    if (b.lit) {
+      blob(ctx, bx, by, 13, 13, [b.byRival ? '#ff7a5c' : PAL.amber, '#e89a34'], b.n * 31, 12, 0);
+      ctx.fillStyle = '#4a3418'; ctx.font = '900 15px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText(String(b.n), bx, by + 5);
+    } else {
+      ctx.save(); ctx.strokeStyle = b.darkened ? '#7d551f' : '#46586a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.stroke();
+      if (b.darkened) {
+        ctx.beginPath(); ctx.moveTo(bx - 9, by - 9); ctx.lineTo(bx + 9, by + 9);
+        ctx.moveTo(bx + 9, by - 9); ctx.lineTo(bx - 9, by + 9); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.fillStyle = '#33414f'; ctx.font = '900 15px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText(String(b.n), bx, by + 5);
+    }
+    ctx.fillStyle = '#4c3d24'; ctx.font = '700 13.5px Georgia, serif'; ctx.textAlign = 'left';
+    ctx.fillText(b.name.split('· ')[1] || '', bx + 17, by + 4);
+  }
+  // rival + player marks
+  blob(ctx, sx(rival.x), sy(rival.y), 8, 8, ['#c94f3d'], 7, 8, 0);
+  ctx.fillStyle = '#8a3b2e'; ctx.font = '700 14px Georgia, serif'; ctx.textAlign = 'left';
+  ctx.fillText('Vessa', sx(rival.x) + 11, sy(rival.y) + 4);
+  blob(ctx, sx(sled.x), sy(sled.y), 9, 9, ['#2e4a5e', '#f4ecd8'], 9, 10, 0);
+  ctx.fillStyle = '#24384a'; ctx.fillText('YOU', sx(sled.x) + 12, sy(sled.y) + 4);
+  ctx.restore();
+  // plate frame + title
+  ctx.save(); ctx.strokeStyle = '#8a6c3c'; ctx.lineWidth = 5;
+  ctx.strokeRect(px, py, pw, ph); ctx.restore();
+  ctx.fillStyle = '#f4ecd8'; ctx.font = '900 30px Georgia, serif'; ctx.textAlign = 'left';
+  ctx.fillText('ETCHED CHART', px, 34);
+  ctx.font = '700 16px Georgia, serif'; ctx.fillStyle = '#d9c9a4';
+  ctx.fillText('9 beacons · 3 basins · 18 crossings · 12 ruins', px + 252, 34);
+  // legend column right
+  const lx = px + pw + 34;
+  ctx.fillStyle = '#f4ecd8'; ctx.font = '900 20px Georgia, serif';
+  ctx.fillText('READING IT', lx, py + 26);
+  ctx.font = '16px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
+  const lines = [
+    'Amber disc — beacon lit',
+    'Red disc — Vessa lit it',
+    'Hollow ring — still dark',
+    'Crossed — storm took it',
+    'Brown band — ridge road',
+    'Bright pan — fast, cracks hull',
+    'Ochre wash — storm wall',
+    'Red ink — where you sailed',
+    '✦ — buried ruin found',
+    '',
+    'M — back to the flat',
+  ];
+  lines.forEach((l, i) => ctx.fillText(l, lx, py + 62 + i * 27));
+}

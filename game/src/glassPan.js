@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: MIT
+// glassPan.js — terrain: the fast glass pan that cracks your hull and
+// the slow ridge road that lets the storm gain. Cracked-plate polygons
+// live in world space so they shrink, densify and haze toward the
+// vanishing area — ground texture that proves distance.
+import { project, hazeAt, mixHex, seeded } from './projection.js';
+import { stroke, PAL } from './brushSprites.js';
+
+// Ridge road: a dark curving band running north along the east side,
+// plus spurs to each basin. Everything else is glass pan.
+export function terrainAt(x, y) {
+  const ridgeX = 1750 + Math.sin(y * 0.0016) * 260;
+  if (Math.abs(x - ridgeX) < 190) return 'ridge';
+  const spurY = [700, 1650, 2550];
+  for (const sy of spurY) if (Math.abs(y - sy) < 90 && x > 1050) return 'ridge';
+  return 'pan';
+}
+
+// Pre-generated crack plates in world space (seeded, stable).
+const PLATES = (() => {
+  const rnd = seeded(4242);
+  const plates = [];
+  for (let i = 0; i < 900; i++) {
+    plates.push({ x: rnd() * 2400, y: rnd() * 3200, r: 26 + rnd() * 70, seed: i * 13 + 5 });
+  }
+  return plates;
+})();
+
+const SPECKS = (() => {
+  const rnd = seeded(777);
+  const s = [];
+  for (let i = 0; i < 1600; i++) s.push({ x: rnd() * 2400, y: rnd() * 3200, seed: i * 7 + 3 });
+  return s;
+})();
+
+export function drawGround(ctx, cam, w, h) {
+  // base pan: warm near, pale at horizon — vertical gradient bands
+  const g = ctx.createLinearGradient(0, cam.horizon, 0, h);
+  g.addColorStop(0, '#d9c9a4');
+  g.addColorStop(0.35, '#e2cf9e');
+  g.addColorStop(1, '#ecd9a8');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, cam.horizon, w, h - cam.horizon);
+  // ridge road band projected as a converging dark track
+  drawRidgeTrack(ctx, cam);
+  // crack plates far-to-near
+  const visible = [];
+  for (const p of PLATES) {
+    const pr = project(cam, p.x, p.y, w);
+    if (pr && pr.ahead > 95 && pr.ahead < 1900 && pr.x > -160 && pr.x < w + 160 && pr.y < h + 60) {
+      visible.push({ p, pr });
+    }
+  }
+  visible.sort((a, b) => b.pr.ahead - a.pr.ahead);
+  for (const { p, pr } of visible) {
+    const hz = hazeAt(pr.ahead);
+    const rx = Math.min(135, p.r * pr.scale), ry = rx * 0.30;
+    if (rx < 2) continue;
+    const rnd = seeded(p.seed);
+    const tone = terrainAt(p.x, p.y) === 'ridge' ? PAL.ridge : (p.seed % 3 ? PAL.panNear : PAL.panMid);
+    // plate fill in strokes
+    for (let i = 0; i < 7; i++) {
+      const yy = pr.y - ry + (i / 7) * ry * 2;
+      const half = rx * Math.sqrt(Math.max(0, 1 - Math.pow((yy - pr.y) / Math.max(1, ry), 2)));
+      if (half < 2) continue;
+      stroke(ctx, pr.x - half, yy, half * 2, (rnd() - 0.5) * 0.08,
+        Math.max(1.4, ry * 0.34), mixHex(tone, '#b8c4cf', hz * 0.75), rnd, 0.8);
+    }
+    // bright crack edge catching the sun
+    if (pr.ahead < 620) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(255,248,226,${0.30 - hz * 0.22})`;
+      ctx.lineWidth = Math.max(1, Math.min(2.4, rx * 0.03));
+      ctx.beginPath();
+      ctx.ellipse(pr.x, pr.y, rx, ry, 0, Math.PI * 0.9, Math.PI * 1.85);
+      ctx.stroke(); ctx.restore();
+    }
+  }
+  // speckle strokes densifying toward vanishing area
+  for (const s of SPECKS) {
+    const pr = project(cam, s.x, s.y, w);
+    if (!pr || pr.ahead > 1700 || pr.x < -40 || pr.x > w + 40 || pr.y > h + 20) continue;
+    const hz = hazeAt(pr.ahead);
+    const len = Math.max(2, 26 * pr.scale);
+    stroke(ctx, pr.x, pr.y, len, (seeded(s.seed)() - 0.5) * 0.5,
+      Math.max(1, 2.4 * pr.scale), mixHex(s.seed % 4 ? '#cbb27c' : '#f4e8c8', '#b8c4cf', hz), seeded(s.seed + 1), 0.6);
+  }
+}
+
+function drawRidgeTrack(ctx, cam) {
+  // sample the ridge centreline northward, project both edges
+  const left = [], right = [];
+  for (let d = 40; d < 2100; d += 60) {
+    const y = cam.y + d;
+    if (y > 3200) break;
+    const cx = 1750 + Math.sin(y * 0.0016) * 260;
+    const l = project(cam, cx - 190, y);
+    const r = project(cam, cx + 190, y);
+    if (l && r) { left.push(l); right.push(r); }
+  }
+  if (left.length < 2) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(left[0].x, left[0].y);
+  for (const p of left) ctx.lineTo(p.x, p.y);
+  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, cam.horizon, 0, 640);
+  g.addColorStop(0, 'rgba(128,102,70,0.5)');
+  g.addColorStop(1, 'rgba(104,78,48,0.72)');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+  // wheel ruts converging
+  ctx.save(); ctx.strokeStyle = 'rgba(84,62,38,0.55)'; ctx.lineWidth = 2;
+  for (const f of [0.3, 0.7]) {
+    ctx.beginPath();
+    left.forEach((p, i) => {
+      const x = p.x + (right[i].x - p.x) * f;
+      if (i === 0) ctx.moveTo(x, p.y); else ctx.lineTo(x, p.y);
+    });
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// The priced fork painted on the ground: bright crack-line across the
+// pan vs the darker ridge track curving away, signpost at the split.
+export function drawFork(ctx, cam, fork, t) {
+  const base = project(cam, fork.x, fork.y);
+  if (!base) return null;
+  // pan route: bright crack line running north-west
+  ctx.save();
+  for (let i = 0; i < 26; i++) {
+    const v = i / 26;
+    const wx = fork.x - v * 420 + Math.sin(v * 9) * 26;
+    const wy = fork.y + v * 980;
+    const p = project(cam, wx, wy);
+    if (!p) continue;
+    const wdt = Math.max(1.3, 6.5 * p.scale);
+    stroke(ctx, p.x - wdt, p.y, wdt * 2, -0.35, Math.max(1.4, wdt * 0.5),
+      i % 2 ? 'rgba(255,246,218,0.95)' : 'rgba(240,214,150,0.9)', seeded(300 + i), 0.95);
+  }
+  // ridge route: dark track curving east
+  for (let i = 0; i < 26; i++) {
+    const v = i / 26;
+    const wx = fork.x + v * v * 780;
+    const wy = fork.y + v * 1050;
+    const p = project(cam, wx, wy);
+    if (!p) continue;
+    const wdt = Math.max(1.6, 11 * p.scale);
+    stroke(ctx, p.x - wdt, p.y, wdt * 2, 0.25, Math.max(1.6, wdt * 0.42),
+      i % 2 ? 'rgba(122,92,58,0.9)' : 'rgba(146,114,72,0.9)', seeded(400 + i), 0.92);
+  }
+  ctx.restore();
+  return base;
+}
