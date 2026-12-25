@@ -13,6 +13,7 @@ import { drawRivalAt } from './rivalSled.js';
 import { RUINS, VILLAGES, SHRINES, TOLLHOUSES, tideCenterY, TIDE_HALF, km, districtAt } from './data.js';
 import { drawTide, drawTollhouse, drawFerry } from './tideChannel.js';
 import { drawDistricts, drawDistrictLabels, drawForeCliff, liftPx } from './uplift.js';
+import { drawWaymarks, drawWeatherBoards, drawSaltMarket } from './waymarks.js';
 
 const PHASES = {
   dawn:  { bands: ['#7d86b8', '#c99a9e', '#e8b48c', '#f6cf96', '#fbe3ae'], sunY: 64, sun: '#fff0c8', tint: 'rgba(246,180,120,0.10)' },
@@ -347,6 +348,11 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
       // boards stay blank in-world: the HUD ribbon prices the fork
     });
   }
+  // salt-market row on the north tide bank: stalls, prices, buyers
+  add(1420, 1700, (p) => {
+    const s = Math.min(64, 26000 / p.ahead);
+    if (s > 16) drawSaltMarket(ctx, p, s, t, 20261225);
+  });
   ents.sort((a, b) => b.p.ahead - a.p.ahead);
   for (const e of ents) e.draw(e.p);
   drawDistrictLabels(ctx, cam, w, beacons, state.phase);
@@ -355,6 +361,9 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   drawStormWall(ctx, w, h, cam.horizon, t, stormClose);
   { const P = PHASES[state.phase] || PHASES.day;
     if (P.tint !== 'rgba(0,0,0,0)') { ctx.fillStyle = P.tint; ctx.fillRect(0, 0, w, h); } }
+  // v11 horizon pull: distance-labelled landmarks + weather boards
+  // standing in the pan, crisp over the storm wash
+  drawWaymarks(ctx, state, w);
   gulls(ctx, w * 0.62, 118, 11, t, 424);
   // foreground cracked slabs framing the bottom corners: the near
   // plane, dark and large, so the midground reads as distance
@@ -409,4 +418,5 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
         5, PAL.scarf, seeded(80 + i), 0.97);
     }
   }
+  drawWeatherBoards(ctx, state, w);
 }
