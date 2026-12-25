@@ -70,7 +70,7 @@ function applyShot(n) {
     state.sled.x = 1100; state.sled.y = 1050; state.sled.hull = 62;
     state.cam.x = 1100; state.cam.y = 1050; state.cam.heading = 0;
     state.fork = { x: 1150, y: 1330 }; state.forkNear = true;
-    state.rival.x = 1410; state.rival.y = 1640;
+    state.rival.x = 1320; state.rival.y = 1720;
     state.caravan = { x: 1380, y: 1520 };
     state.storm.clock = 390; state.stormClose = 0.20;
     state.glintBeacon = 6;
@@ -88,7 +88,7 @@ function applyShot(n) {
     // beacon relight: crank act at Beacon 6, column rising, tents, Vessa
     state.beacons[5].lit = true; state.beacons[5].held = true;
     state.sled.x = 1120; state.sled.y = 1660; state.sled.hull = 54;
-    state.cam.x = 1120; state.cam.y = 1660; state.cam.heading = 0.04;
+    state.cam.x = 1080; state.cam.y = 1620; state.cam.heading = 0.22;
     state.fork = null; state.forkNear = false;
     state.rival.x = 1310; state.rival.y = 1980;
     state.caravan = { x: 900, y: 2050 };
@@ -103,7 +103,7 @@ function applyShot(n) {
     state.fork = null; state.forkNear = false;
     state.rival.x = 1980; state.rival.y = 2150;
     state.caravan = { x: 1950, y: 1900 };
-    state.storm.clock = 196; state.stormClose = 0.78;
+    state.storm.clock = 196; state.stormClose = 0.86;
     state.glintBeacon = 8;
     state.heroX = 322; state.heroScale = 202;
   }

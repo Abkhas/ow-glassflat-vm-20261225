@@ -60,7 +60,7 @@ export function drawHud(ctx, state, w) {
   ctx.fillText(task, 28, 87);
   ribbon(ctx, 14, 110, 596, 27, 'rgba(38,44,54,0.82)');
   ctx.fillStyle = '#e6dcc2'; ctx.font = '700 15.5px Georgia, serif';
-  ctx.fillText('9 beacons · 3 basins · 18 priced crossings · 12 buried ruins · 26 postline markers', 28, 124);
+  ctx.fillText('48 named places · 9 beacons · 18 priced crossings · 12 buried ruins · 26 postline markers', 28, 124);
   // priced decision ribbon at the fork
   if (forkNear) {
     const bx = 438, by = 546, bw = 572, bh = 80;
@@ -78,6 +78,41 @@ export function drawHud(ctx, state, w) {
     ctx.fillText('fast across the cracks', bx + bw * 0.255, by + 56);
     ctx.fillText('storm gains · hull safe', bx + bw * 0.76, by + 56);
     ctx.textAlign = 'left';
+  }
+  // minimap inset: beacons, storm edge, rival, player — same geometry
+  {
+    const mx = w - 140, my = 142, mw = 124, mh = 124;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(mx + mw / 2, my + mh / 2, mw / 2, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = 'rgba(230,215,174,0.94)'; ctx.fillRect(mx, my, mw, mh);
+    const sx = (x) => mx + (x / 2400) * mw;
+    const sy = (y) => my + mh - (y / 3200) * mh;
+    ctx.fillStyle = 'rgba(150,104,42,0.75)';
+    ctx.fillRect(mx, my, Math.max(0, sx(storm.x + 190) - mx), mh);
+    ctx.strokeStyle = 'rgba(110,80,46,0.9)'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let y = 0; y <= 3200; y += 200) {
+      const cx = 1750 + Math.sin(y * 0.0016) * 260;
+      if (y === 0) ctx.moveTo(sx(cx), sy(y)); else ctx.lineTo(sx(cx), sy(y));
+    }
+    ctx.stroke();
+    for (const b of beacons) {
+      ctx.fillStyle = b.lit ? (b.byRival ? '#c94f3d' : '#e89a34') : '#46586a';
+      ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), 4.6, 0, Math.PI * 2); ctx.fill();
+    }
+    if (state.rival) {
+      ctx.fillStyle = '#c94f3d';
+      ctx.beginPath(); ctx.arc(sx(state.rival.x), sy(state.rival.y), 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#24384a';
+    ctx.beginPath(); ctx.arc(sx(sled.x), sy(sled.y), 5.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f4ecd8'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgba(58,44,26,0.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(mx + mw / 2, my + mh / 2, mw / 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#3d2c16'; ctx.font = '900 13px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText('N · 48 named places', mx + mw / 2, my + mh + 17);
+    ctx.textAlign = 'left'; ctx.restore();
   }
   // controls whisper, bottom-left, small
   ctx.fillStyle = 'rgba(46,38,26,0.85)'; ctx.font = '700 14.5px Georgia, serif';
