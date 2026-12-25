@@ -179,28 +179,24 @@ export function drawChart(ctx, state, w, h) {
   const lx = px + pw + 34;
   ctx.fillStyle = '#f4ecd8'; ctx.font = '900 20px Georgia, serif';
   ctx.fillText('READING IT', lx, py + 26);
-  ctx.font = '16px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
+  ctx.font = '700 17.5px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
   const lines = [
     'Amber disc — beacon lit',
     'Red disc — Vessa lit it',
     'Hollow ring — still dark',
-    'Crossed — storm took it',
-    'Green district — RAISED plateau',
-    'Hatched district — −12 m sunken',
+    'Green — RAISED plateau',
+    'Hatched — −12 m sunken',
     `Raising reprices ${Math.min(...ROUTES_PER_DISTRICT)}–${Math.max(...ROUTES_PER_DISTRICT)} routes`,
     'Teal band — Glintwater tide',
-    'Brown deck — causeway, 12 salt toll',
-    'Brown band — ridge road',
+    'Brown deck — causeway toll',
     'Bright pan — fast, cracks hull',
     'Ochre wash — storm wall',
     'Red ink — where you sailed',
     '✦ — buried ruin found',
-    'Brown dot — salt village (5 errands)',
-    'Slate dot — waystone shrine',
-    'Blue disc — named mirage pool',
-    'Faint ink — priced routes',
+    'Brown dot — salt village',
+    'Blue disc — mirage pool',
     '',
     'M — back to the flat',
   ];
-  lines.forEach((l, i) => ctx.fillText(l, lx, py + 58 + i * 23.5));
+  lines.forEach((l, i) => ctx.fillText(l, lx, py + 62 + i * 29));
 }

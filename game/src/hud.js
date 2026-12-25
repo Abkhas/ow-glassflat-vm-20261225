@@ -71,7 +71,7 @@ export function drawHud(ctx, state, w) {
   const task = sled.stranded
     ? 'STRANDED — walk to a beacon, hull patches wait at ruins'
     : cranking
-      ? `CRANKING ${cranking.name.split('·')[0].trim().toUpperCase()} ${Math.round(cranking.crank * 100)}% — district +${Math.round(DISTRICTS[cranking.n - 1].heightM * cranking.uplift)} m, ${ROUTES_PER_DISTRICT[cranking.n - 1]} routes reprice`
+      ? `CRANKING ${cranking.name.split('·')[0].trim().toUpperCase()} ${Math.round(cranking.crank * 100)}% — +${Math.round(DISTRICTS[cranking.n - 1].heightM * cranking.uplift)} m, ${ROUTES_PER_DISTRICT[cranking.n - 1]} routes reprice`
       : next
         ? `${next.name.split('·')[0].trim().toUpperCase()} DARK · −12 m sunken · raise +${DISTRICTS[next.n - 1].heightM} m or storm ${fmtClock(storm.clock)} takes the north road`
         : 'ALL DISTRICTS RAISED — outrun the wall to the north road';
@@ -82,9 +82,21 @@ export function drawHud(ctx, state, w) {
     ctx.fillStyle = '#ffe9bd';
     ctx.fillText(task, 28, 100);
   }
+  // rival clock: Vessa is ahead on this same causeway — catch her
+  // before she takes Lastlight and the north road closes (v13)
+  if (forkNear) {
+    const label = 'VESSA 120 m AHEAD · reaches Lastlight in 2:07';
+    ctx.font = '800 17px Georgia, serif';
+    const tw = ctx.measureText(label).width + 52;
+    ribbon(ctx, w - tw - 14, 52, tw, 32, 'rgba(122,42,30,0.88)');
+    ctx.fillStyle = '#ffe3d6';
+    ctx.fillText(label, w - tw + 24, 69);
+    ctx.fillStyle = '#ffb59a';
+    ctx.beginPath(); ctx.arc(w - tw + 10, 68, 6, 0, Math.PI * 2); ctx.fill();
+  }
   // priced decision ribbon at the tide: three ways over, giant numbers
   if (forkNear) {
-    const bx = 404, by = 548, bw = 606, bh = 80;
+    const bx = 404, by = 562, bw = 606, bh = 66;
     ribbon(ctx, bx, by, bw, bh, 'rgba(38,44,54,0.93)');
     ctx.save(); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 3;
     ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6); ctx.restore();
@@ -96,13 +108,13 @@ export function drawHud(ctx, state, w) {
     ctx.textAlign = 'center';
     cols.forEach(([head, sub, col], i) => {
       const cxp = bx + bw * (0.175 + i * 0.325);
-      ctx.fillStyle = col; ctx.font = '900 24px Georgia, serif';
-      ctx.fillText(head, cxp, by + 30);
-      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 17.5px Georgia, serif';
-      ctx.fillText(sub, cxp, by + 62);
+      ctx.fillStyle = col; ctx.font = '900 23px Georgia, serif';
+      ctx.fillText(head, cxp, by + 24);
+      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 16.5px Georgia, serif';
+      ctx.fillText(sub, cxp, by + 50);
       if (i < 2) {
         ctx.fillStyle = '#f4ecd8'; ctx.font = '900 20px Georgia, serif';
-        ctx.fillText('vs', bx + bw * (0.3375 + i * 0.325), by + 30);
+        ctx.fillText('vs', bx + bw * (0.3375 + i * 0.325), by + 24);
       }
     });
     ctx.textAlign = 'left';

@@ -280,6 +280,40 @@ function drawHorizonStack(ctx, state, w, t) {
   ctx.restore();
 }
 
+// v13 rival in the travelled world: Vessa's red-sailed sled ON the
+// causeway ahead of the hero, mid-distance, salt plume trailing —
+// the race is seen on the road being crossed, not told in a panel.
+// Her wake twin tracks run back down the deck toward the camera.
+function drawVessaAhead(ctx, state, w, h, t) {
+  if (!state.forkNear) return;
+  const vx = w * 0.578, vy = h * 0.632, s = 94;
+  const rnd = seeded(20261229);
+  // twin runner tracks from her sled back toward the hero
+  ctx.save(); ctx.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    ctx.strokeStyle = 'rgba(255,248,226,0.65)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(vx + side * 16, vy + 4);
+    ctx.quadraticCurveTo(vx + side * 34 - 30, vy + 92, vx + side * 62 - 96, h + 4);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // salt plume off her runners
+  for (let i = 0; i < 34; i++) {
+    const v = rnd();
+    stroke(ctx, vx - 26 - v * 86, vy - 2 - rnd() * rnd() * 30 + v * 12,
+      10 + rnd() * 26, Math.PI + (rnd() - 0.5) * 0.3,
+      1.4 + rnd() * 2.4, 'rgba(247,240,220,0.8)', rnd, 0.9);
+  }
+  drawRivalAt(ctx, vx, vy, s, t);
+  // red pennant snapping above her sail: she is the one to catch
+  const px = vx + 6, py = vy - s * 1.28;
+  stroke(ctx, px, vy - s * 0.55, s * 0.78, -Math.PI / 2, 3, '#5d4326', rnd, 1);
+  shape(ctx, [[px, py], [px - 44, py + 7 + Math.sin(t * 8) * 2.5], [px, py + 17]],
+    ['#b8442e', '#9a3826'], 20261230, 10, 0);
+}
+
 export function renderWorld(ctx, state, w = 1024, h = 640) {
   const { cam, sled, beacons, storm, rival, wind, t, fork, heroScale, stormClose } = state;
   drawSky(ctx, w, cam.horizon, t, state.phase);
@@ -478,6 +512,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
     if (P.tint !== 'rgba(0,0,0,0)') { ctx.fillStyle = P.tint; ctx.fillRect(0, 0, w, h); } }
   // v11 horizon pull: distance-labelled landmarks + weather boards
   // standing in the pan, crisp over the storm wash
+  drawVessaAhead(ctx, state, w, h, t);
   drawWaymarks(ctx, state, w);
   gulls(ctx, w * 0.62, 118, 11, t, 424);
   // foreground cracked slabs framing the bottom corners: the near

@@ -101,10 +101,11 @@ function applyShot(n) {
     ];
     RUINS[0].found = true; RUINS[3].found = true; RUINS[5].found = true;
   } else if (n === '3') {
-    // DUSK RELIGHT: crank at 85%, the district nearly raised (+36 m)
-    // against indigo sky, hero on the plateau lip over the drop
+    // DUSK FORD CROSSING (v13, a second place, not the cover again):
+    // hero mid-Glintwater at dusk, spray off the runners, hull paying
+    // for the sunken ford while Beacon 6 stands cranked to 85% (+36 m)
     state.beacons[5].crank = 0.85; state.beacons[5].uplift = 0.85;
-    state.phase = 'dusk'; state.tideLevel = 0.45; state.spray = false;
+    state.phase = 'dusk'; state.tideLevel = 0.85; state.spray = true;
     state.sled.x = 1140; state.sled.y = 1760; state.sled.hull = 54;
     state.cam.x = 1180; state.cam.y = 1050; state.cam.heading = 0.03;
     state.fork = null; state.forkNear = false;
@@ -113,8 +114,8 @@ function applyShot(n) {
     state.ferry = { x: 760, y: tideCenterY(760) };
     state.storm.clock = 312; state.stormClose = 0.34;
     state.glintBeacon = 6;
-    state.foreCliff = 'edge';
-    state.heroX = 232; state.heroY = 612; state.heroScale = 196;
+    state.foreCliff = null;
+    state.heroX = 688; state.heroY = 606; state.heroScale = 188;
     state.trail = [{x:860,y:980},{x:960,y:1220},{x:1060,y:1480},{x:1140,y:1760}];
   } else if (n === '4') {
     // END STATE: wall passed, grade over a flat permanently changed

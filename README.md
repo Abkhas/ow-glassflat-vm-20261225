@@ -14,9 +14,10 @@ off the rim — until the district stands raised for good as a
 terraced plateau up to +48 m over the pan, its ramp switchbacks cut
 into the cliff and every priced route across it repriced fast and
 hull-safe (35–68 routes per district, 483 of 870 in all). Abandon
-the crank and the land sinks back. Vessa, the rival runner, is
-raising the same districts red-rimmed, and if Beacon 6 stays sunken
-the north road is lost.
+the crank and the land sinks back. Vessa, the rival runner, races
+the same causeway ahead of you under a red sail — 120 m up the deck
+with her own clock to Lastlight — raising the same districts
+red-rimmed, and if Beacon 6 stays sunken the north road is lost.
 
 The flat is 123 km² (9.6 x 12.8 km) holding 166 named landmarks —
 9 beacons, 18 priced crossings, 12 buried ruins, 36 salt villages,

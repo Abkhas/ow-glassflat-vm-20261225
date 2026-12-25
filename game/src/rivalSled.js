@@ -28,5 +28,5 @@ export function stepRival(rival, beacons, dt) {
 }
 
 export function drawRivalAt(ctx, x, baseY, s, t) {
-  drawSled(ctx, x, baseY, s, { t: t + 2.2, heel: 0.09, trim: 0.85, hull: 88, sailColor: '#e8b09a', seed: 99 });
+  drawSled(ctx, x, baseY, s, { t: t + 2.2, heel: 0.09, trim: 0.85, hull: 88, sailColor: '#d96a4a', seed: 99 });
 }
