@@ -13,7 +13,7 @@ import { makeRival, stepRival } from './rivalSled.js';
 import { renderWorld } from './renderWorld.js';
 import { drawChart } from './etchedChart.js';
 import { drawHud, fmtClock } from './hud.js';
-import { RUINS, CROSSINGS, LANDMARKS, tideCenterY, TIDE_TOLL_SALT } from './data.js';
+import { RUINS, CROSSINGS, LANDMARKS, DISTRICTS, ROUTES_PER_DISTRICT, districtAt, tideCenterY, TIDE_TOLL_SALT } from './data.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -39,7 +39,7 @@ function freshState() {
     fork: { x: 1120, y: 1210 }, found: new Set(), prevTerrain: 'pan',
     ferry: { x: 880, y: tideCenterY(880) },
     heroX: 292, heroY: 618, heroScale: 196, stormClose: 0.22,
-    phase: 'dawn', tideLevel: 0.15, spray: false,
+    phase: 'dawn', tideLevel: 0.15, spray: false, foreCliff: null,
     glintBeacon: 6, forkNear: true, seed: 1,
   };
 }
@@ -68,20 +68,28 @@ function applyShot(n) {
   state.t = 3.7;
   state.sled.trim = 0.82; state.sled.heel = 0.07; state.sled.speed = 118;
   if (n === '1') {
-    // cover: fork ahead, Beacon 6 dark on horizon, Vessa deep, storm west
+    // COVER — THE DISTRICT RISING: Beacon 6 cranked to 62%, its land
+    // halfway up (+26 m) as a strata cliff with green flooding the
+    // top and salt rock shedding off the rim; sunken districts flank
+    // it at −12 m, the hero climbs the ramp switchbacks in the near
+    // plane, and the priced choice is ramp vs sunken ford vs ridge
+    state.beacons[5].crank = 0.62; state.beacons[5].uplift = 0.62;
     state.sled.x = 1120; state.sled.y = 1240; state.sled.hull = 62;
-    state.cam.x = 1140; state.cam.y = 1160; state.cam.heading = 0.02;
-    state.heroX = 252; state.heroScale = 212;
+    state.cam.x = 1180; state.cam.y = 1080; state.cam.heading = 0.02;
     state.fork = { x: 980, y: 1200 }; state.forkNear = true;
     state.rival.x = 1460; state.rival.y = 1920;
     state.caravan = { x: 560, y: 1230 };
     state.ferry = { x: 1290, y: tideCenterY(1290) - 30 };
     state.storm.clock = 390; state.stormClose = 0.30;
     state.glintBeacon = 6;
-    // DAWN CROSSING: hero mid-causeway, tide risen, spray flying
-    state.phase = 'dawn'; state.tideLevel = 0.85; state.spray = true;
-    state.heroX = 405; state.heroScale = 242;
+    state.phase = 'dawn'; state.tideLevel = 0.55; state.spray = false;
+    state.foreCliff = 'climb';
+    state.heroX = 262; state.heroY = 545; state.heroScale = 188;
   } else if (n === '2') {
+    // CHART: six districts raised green with heights, three sunken
+    // hatched at −12 m, repriced-route legend beside the plate
+    state.beacons[5].lit = true; state.beacons[5].held = true;
+    state.beacons[5].crank = 1; state.beacons[5].uplift = 1;
     state.chart = true; state.forkNear = false; state.phase = 'day';
     state.sled.x = 1240; state.sled.y = 1420; state.sled.hull = 62;
     state.rival.x = 1450; state.rival.y = 1620;
@@ -92,36 +100,42 @@ function applyShot(n) {
     ];
     RUINS[0].found = true; RUINS[3].found = true; RUINS[5].found = true;
   } else if (n === '3') {
-    // DUSK RELIGHT: crank at 85%, column rising against indigo sky
-    state.beacons[5].crank = 0.85;
+    // DUSK RELIGHT: crank at 85%, the district nearly raised (+36 m)
+    // against indigo sky, hero on the plateau lip over the drop
+    state.beacons[5].crank = 0.85; state.beacons[5].uplift = 0.85;
     state.phase = 'dusk'; state.tideLevel = 0.45; state.spray = false;
     state.sled.x = 1140; state.sled.y = 1760; state.sled.hull = 54;
-    state.cam.x = 1100; state.cam.y = 1660; state.cam.heading = 0.05;
+    state.cam.x = 1180; state.cam.y = 1050; state.cam.heading = 0.03;
     state.fork = null; state.forkNear = false;
     state.rival.x = 1330; state.rival.y = 2120;
     state.caravan = { x: 740, y: 2020 };
     state.ferry = { x: 760, y: tideCenterY(760) };
     state.storm.clock = 312; state.stormClose = 0.34;
     state.glintBeacon = 6;
-    state.heroX = 272; state.heroScale = 204;
+    state.foreCliff = 'edge';
+    state.heroX = 292; state.heroY = 502; state.heroScale = 192;
   } else if (n === '4') {
-    // END STATE: wall passed, grade over the storm-darkened flat —
-    // 7 lit holds the north road, Beacon 8 taken, 9 still dark
+    // END STATE: wall passed, grade over a flat permanently changed
+    // — 7 districts raised hold the north road, Beacon 8 taken and
+    // its district sunken, 9 still dark at −12 m
     state.beacons[5].lit = true; state.beacons[5].held = true;
+    state.beacons[5].crank = 1; state.beacons[5].uplift = 1;
     state.beacons[6].lit = true; state.beacons[6].held = true;
+    state.beacons[6].crank = 1; state.beacons[6].uplift = 1;
     state.beacons[7].darkened = true;
     state.over = true; state.forkNear = false; state.phase = 'storm'; state.tideLevel = 1;
     state.spray = false;
-    state.sled.x = 1720; state.sled.y = 1200; state.sled.hull = 38;
+    state.sled.x = 1240; state.sled.y = 1560; state.sled.hull = 38;
     state.sled.heading = 0.1;
-    state.cam.x = 1700; state.cam.y = 1160; state.cam.heading = 0.03;
-    state.fork = { x: 1580, y: 1190 }; state.forkNear = true;
+    state.cam.x = 1200; state.cam.y = 1500; state.cam.heading = 0.03;
+    state.fork = null; state.forkNear = false;
     state.rival.x = 1980; state.rival.y = 2000;
     state.caravan = { x: 1980, y: 1820 };
     state.ferry = { x: 1490, y: tideCenterY(1490) - 30 };
     state.storm.clock = 0; state.stormClose = 0.92;
     state.glintBeacon = 9;
-    state.heroX = 252; state.heroScale = 196;
+    state.foreCliff = 'edge';
+    state.heroX = 238; state.heroY = 510; state.heroScale = 184;
   }
 }
 
@@ -129,7 +143,7 @@ function step(dt) {
   if (state.paused || state.over) return;
   state.t += dt;
   stepWind(state.wind, dt);
-  let terrain = terrainAt(state.sled.x, state.sled.y);
+  let terrain = terrainAt(state.sled.x, state.sled.y, state.beacons);
   if (terrain === 'causeway' && state.prevTerrain !== 'causeway' && !state.tollPaid) {
     if (state.sled.salt >= TIDE_TOLL_SALT) {
       state.sled.salt -= TIDE_TOLL_SALT;
@@ -148,8 +162,24 @@ function step(dt) {
   state.ferry.y = tideCenterY(state.ferry.x) + Math.sin(state.t * 0.11) * 130;
   const before = litCount(state.beacons);
   const active = stepCrank(state.beacons, state.sled, input.crank, dt);
-  if (litCount(state.beacons) > before) { beep(880); announce('Beacon relit'); }
-  if (active && input.crank) announce(`Cranking ${active.name}`);
+  if (litCount(state.beacons) > before) {
+    beep(880);
+    const raised = state.beacons.find((b) => b.lit && b.crank >= 1 && b.held);
+    if (raised) {
+      announce(`${raised.name} relit — district raised +${DISTRICTS[raised.n - 1].heightM} m for good, ${ROUTES_PER_DISTRICT[raised.n - 1]} routes repriced`);
+    } else announce('Beacon relit — district raised for good');
+  }
+  if (active && input.crank) {
+    announce(`Cranking ${active.name}: district rising +${Math.round(DISTRICTS[active.n - 1].heightM * active.uplift)} m`);
+  }
+  // near-plane height: climbing while cranking a district up,
+  // plateau lip while sailing raised ground, plain pan otherwise
+  const here = districtAt(state.sled.x, state.sled.y);
+  const hereBeacon = here ? state.beacons[here.n - 1] : null;
+  state.foreCliff = active && input.crank ? 'climb'
+    : terrain === 'uplift' && hereBeacon && hereBeacon.uplift >= 1 ? 'edge'
+    : null;
+  state.heroY = state.foreCliff ? 516 : 618;
   stepRival(state.rival, state.beacons, dt);
   stepStorm(state.storm, state.beacons, dt);
   state.stormClose = Math.min(0.95, 0.14 + (state.storm.x / 2400) * 0.9);
@@ -205,9 +235,9 @@ function drawGrade() {
   ctx.font = '900 54px Georgia, serif'; ctx.fillStyle = '#ffb84d';
   ctx.fillText(`${g.lit}/9`, 660, 178);
   ctx.font = '800 21px Georgia, serif'; ctx.fillStyle = '#e6dcc2'; ctx.textAlign = 'left';
-  ctx.fillText('beacons lit when', 730, 162);
+  ctx.fillText('districts raised when', 730, 162);
   ctx.fillText('the wall passed', 730, 188);
-  ctx.font = '700 19px Georgia, serif';
+  ctx.font = '700 17.5px Georgia, serif';
   g.lines.forEach((l, i) => {
     ctx.fillStyle = l.includes('LIT') ? '#ffd98a' : l.includes('TAKEN') ? '#ff8a6a' : '#9db4c6';
     ctx.fillText(l, 540, 232 + i * 33);

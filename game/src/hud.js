@@ -4,7 +4,7 @@
 // ribbon. Filled chrome ~15% of frame; the world carries the rest.
 // No minimap panel (the etched chart proves the map), no stat cards.
 import { blob, PAL } from './brushSprites.js';
-import { COUNTS, WORLD_KM2 } from './data.js';
+import { COUNTS, WORLD_KM2, DISTRICTS, ROUTES_PER_DISTRICT } from './data.js';
 
 function ribbon(ctx, x, y, w, h, fill) {
   ctx.save();
@@ -70,12 +70,12 @@ export function drawHud(ctx, state, w) {
   const task = sled.stranded
     ? 'STRANDED — walk to a beacon, hull patches wait at ruins'
     : cranking
-      ? `CRANKING ${cranking.name.split('·')[0].trim().toUpperCase()} ${Math.round(cranking.crank * 100)}% — light column rising`
+      ? `CRANKING ${cranking.name.split('·')[0].trim().toUpperCase()} ${Math.round(cranking.crank * 100)}% — district +${Math.round(DISTRICTS[cranking.n - 1].heightM * cranking.uplift)} m, ${ROUTES_PER_DISTRICT[cranking.n - 1]} routes reprice`
       : next
-        ? `${next.name.split('·')[0].trim().toUpperCase()} DARK · tide rising · storm ${fmtClock(storm.clock)} takes the north road`
-        : 'ALL BEACONS LIT — outrun the wall to the north road';
-  ctx.font = '800 18px Georgia, serif';
-  const tw = Math.min(660, ctx.measureText(task).width + 28);
+        ? `${next.name.split('·')[0].trim().toUpperCase()} DARK · −12 m sunken · raise +${DISTRICTS[next.n - 1].heightM} m or storm ${fmtClock(storm.clock)} takes the north road`
+        : 'ALL DISTRICTS RAISED — outrun the wall to the north road';
+  ctx.font = '800 17.5px Georgia, serif';
+  const tw = Math.min(980, ctx.measureText(task).width + 28);
   ribbon(ctx, 14, 84, tw, 30, 'rgba(58,44,26,0.82)');
   ctx.fillStyle = '#ffe9bd';
   ctx.fillText(task, 28, 100);
@@ -86,14 +86,14 @@ export function drawHud(ctx, state, w) {
     ctx.save(); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 3;
     ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6); ctx.restore();
     const cols = [
-      ['CAUSEWAY 2:40', '−12 salt · dry hull', '#9fd8dc'],
-      ['PAN FORD 4:10', '−18% hull · fast', '#ffd98a'],
+      ['RAMP CLIMB 2:40', '−12 salt · +42 m plateau', '#9fd8dc'],
+      ['SUNKEN FORD 4:10', '−18% hull · −12 m basin', '#ffd98a'],
       ['RIDGE 7:45', 'storm gains · safe', '#bcd2e4'],
     ];
     ctx.textAlign = 'center';
     cols.forEach(([head, sub, col], i) => {
       const cxp = bx + bw * (0.175 + i * 0.325);
-      ctx.fillStyle = col; ctx.font = '900 23px Georgia, serif';
+      ctx.fillStyle = col; ctx.font = '900 20px Georgia, serif';
       ctx.fillText(head, cxp, by + 24);
       ctx.fillStyle = '#e6dcc2'; ctx.font = '700 18px Georgia, serif';
       ctx.fillText(sub, cxp, by + 50);

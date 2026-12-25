@@ -29,8 +29,11 @@ export function stepSled(sled, input, wind, terrain, dt) {
   if (input.down) sled.trim = Math.max(0.1, sled.trim - 0.7 * dt);
   const rel = Math.cos(sled.heading - wind.dir);
   const drive = wind.strength * (0.35 + 0.65 * Math.max(0, rel)) * sled.trim;
+  // raised plateau: fast, smooth, hull-safe; sunken basin: the
+  // runners drag through cracked grey pan and the hull pays for it
   const drag = terrain === 'ridge' ? 0.55 : terrain === 'tide' ? 0.34
-    : terrain === 'causeway' ? 1.02 : 1;
+    : terrain === 'causeway' ? 1.02 : terrain === 'uplift' ? 1.10
+    : terrain === 'sunken' ? 0.68 : 1;
   const target = drive * 150 * drag;
   sled.speed += (target - sled.speed) * Math.min(1, dt * 0.8);
   sled.heel += ((wind.gust * sled.trim * 0.16) - sled.heel) * Math.min(1, dt * 3);
@@ -39,8 +42,8 @@ export function stepSled(sled, input, wind, terrain, dt) {
   sled.x = Math.max(60, Math.min(2340, sled.x));
   sled.y = Math.max(60, Math.min(3140, sled.y));
   sled.spray = sled.speed / 150;
-  if (terrain === 'pan' && sled.speed > 85) {
-    sled.hull -= dt * (sled.speed - 85) * 0.045;
+  if ((terrain === 'pan' || terrain === 'sunken') && sled.speed > 85) {
+    sled.hull -= dt * (sled.speed - 85) * (terrain === 'sunken' ? 0.07 : 0.045);
     if (sled.hull <= 0) { sled.hull = 0; sled.stranded = true; sled.walkX = sled.x; sled.walkY = sled.y; }
   }
 }

@@ -15,7 +15,11 @@ export function stepRival(rival, beacons, dt) {
   const d = Math.hypot(dx, dy);
   rival.heading = Math.atan2(dx, dy);
   if (d < 90) {
-    if (!b.lit && !b.darkened) { b.lit = true; b.hue = '#ff7a5c'; b.byRival = true; }
+    if (!b.lit && !b.darkened) {
+      // her relight raises the district too — red-rimmed, and the
+      // repriced routes across it are hers to use first
+      b.lit = true; b.hue = '#ff7a5c'; b.byRival = true; b.uplift = 1; b.crank = 1;
+    }
     rival.target = Math.min(beacons.length - 1, rival.target + 1);
     return;
   }

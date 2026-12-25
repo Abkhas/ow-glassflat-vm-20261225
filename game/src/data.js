@@ -25,6 +25,26 @@ export const BEACONS = [
   { n: 9, name: 'Beacon 9 · Lastlight', x: 1200, y: 2780, lit: false, hue: '#ffb84d' },
 ];
 
+// The 9 beacon districts: the ground each beacon owns. Lit, a
+// district stands raised heightM metres over the pan as a terraced
+// cliff plateau; dark, it lies sunken 12 m down. Raising one is
+// permanent and reprices every route whose midpoint crosses it.
+export const DISTRICTS = BEACONS.map((b, i) => ({
+  n: b.n,
+  name: b.name.split('· ')[1] + ' District',
+  x: b.x, y: b.y,
+  rx: 400 - (i % 3) * 45, ry: 300 - (i % 3) * 34,
+  heightM: [34, 29, 38, 32, 41, 42, 36, 45, 48][i],
+}));
+export function districtAt(x, y) {
+  let best = null, bestScore = 1;
+  for (const d of DISTRICTS) {
+    const score = Math.pow((x - d.x) / d.rx, 2) + Math.pow((y - d.y) / d.ry, 2);
+    if (score < bestScore) { bestScore = score; best = d; }
+  }
+  return best;
+}
+
 export const BASINS = [
   { name: 'South Basin', x: 1200, y: 700, rx: 950, ry: 620 },
   { name: 'Middle Basin', x: 1150, y: 1650, rx: 1050, ry: 640 },
@@ -124,7 +144,7 @@ export const ERRAND_KINDS = ['deliver salt', 'carry lens oil',
   'mend a sail', 'escort the cart', 'keep storm-watch'];
 export const TASKS = [
   ...VILLAGES.flatMap((v) => ERRAND_KINDS.map((k) => `${k} at ${v.name}`)),
-  ...BEACONS.map((b) => `relight ${b.name}`),
+  ...BEACONS.map((b) => `relight ${b.name} and raise its district`),
   ...RUINS.map((r) => `patch hull at ${r.name}`),
   ...CROSSINGS.map((c) => `run ${c.name} pan or ridge`),
   ...TOLLHOUSES.map((c) => `pay the tide toll at ${c.name}`),
@@ -133,12 +153,19 @@ export const TASKS = [
 // Priced routes: each landmark prices a pan run (fast, hull cost) and
 // a ridge run (slow, storm gains) to its 9 nearest neighbours. The
 // route count is the unique edge count of that graph, computed here.
-export function priceRoute(a, b) {
+// A route whose midpoint crosses a RAISED district reprices on the
+// spot: the plateau run is faster than the pan and costs no hull,
+// while the same route over sunken ground drags and cracks — so
+// every relight permanently rewrites the price of crossing its land.
+export function priceRoute(a, b, raised = new Set()) {
   const d = Math.hypot(a.x - b.x, a.y - b.y);
+  const mid = districtAt((a.x + b.x) / 2, (a.y + b.y) / 2);
+  const onPlateau = mid && raised.has(mid.n);
   return {
     km: km(d),
-    panMin: Math.max(1, Math.round(d / 68)),
-    hull: Math.min(24, Math.round(d / 90)),
+    district: mid ? mid.n : null,
+    panMin: Math.max(1, Math.round(d / (onPlateau ? 104 : 68))),
+    hull: onPlateau ? 0 : Math.min(24, Math.round(d / 90)),
     ridgeMin: Math.max(2, Math.round(d / 37)),
   };
 }
@@ -152,8 +179,19 @@ export const ROUTES = (() => {
   return [...edges].map((e) => e.split('-').map(Number));
 })();
 
+// Routes each district reprices when raised, and the total across
+// all 9 districts — computed from the route graph, never asserted.
+export const ROUTES_PER_DISTRICT = DISTRICTS.map((d) =>
+  ROUTES.filter(([i, j]) => {
+    const mid = districtAt((LANDMARKS[i].x + LANDMARKS[j].x) / 2,
+      (LANDMARKS[i].y + LANDMARKS[j].y) / 2);
+    return mid && mid.n === d.n;
+  }).length);
+export const REPRICED_ROUTES = ROUTES_PER_DISTRICT.reduce((s, n) => s + n, 0);
+
 export const COUNTS = {
   beacons: BEACONS.length, basins: BASINS.length,
+  districts: DISTRICTS.length, repricedRoutes: REPRICED_ROUTES,
   crossings: CROSSINGS.length, ruins: RUINS.length,
   villages: VILLAGES.length, shrines: SHRINES.length,
   pools: POOLS.length, tollhouses: TOLLHOUSES.length,

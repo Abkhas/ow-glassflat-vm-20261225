@@ -10,8 +10,9 @@ import { drawStormWall } from './stormWall.js';
 import { dustDevil, gustStreaks } from './wind.js';
 import { drawSled } from './sail.js';
 import { drawRivalAt } from './rivalSled.js';
-import { RUINS, VILLAGES, SHRINES, TOLLHOUSES, tideCenterY, TIDE_HALF, km } from './data.js';
+import { RUINS, VILLAGES, SHRINES, TOLLHOUSES, tideCenterY, TIDE_HALF, km, districtAt } from './data.js';
 import { drawTide, drawTollhouse, drawFerry } from './tideChannel.js';
+import { drawDistricts, drawDistrictLabels, drawForeCliff, liftPx } from './uplift.js';
 
 const PHASES = {
   dawn:  { bands: ['#7d86b8', '#c99a9e', '#e8b48c', '#f6cf96', '#fbe3ae'], sunY: 64, sun: '#fff0c8', tint: 'rgba(246,180,120,0.10)' },
@@ -97,6 +98,9 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   drawGround(ctx, cam, w, h);
   drawPools(ctx, cam, w, t);
   drawTide(ctx, cam, w, t, state.tideLevel || 0);
+  // beacon districts: raised cliff plateaus and sunken basins, the
+  // permanent height every relight adds to the flat
+  drawDistricts(ctx, cam, w, t, beacons, state.phase);
   if (fork) drawFork(ctx, cam, fork, t);
   gustStreaks(ctx, w, cam.horizon, t, wind.strength);
 
@@ -109,7 +113,10 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   for (const b of beacons) {
     add(b.x, b.y, (p) => {
       if (p.ahead < 120) return;
-      const bh = Math.min(240, 60000 / p.ahead, Math.max(36, p.y - 138));
+      // the tower stands on its district top: raised plateau or
+      // sunken basin floor, never on the flat pan between them
+      p = { ...p, y: p.y - liftPx(b, p.ahead) };
+      const bh = Math.min(215, 88000 / p.ahead, Math.max(64, p.y - 104));
       if (bh < 7) return;
       beaconTower(ctx, p.x, p.y, bh, {
         lit: b.lit, dark: !b.lit, haze: hazeAt(p.ahead),
@@ -136,14 +143,6 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
         ctx.beginPath(); ctx.arc(p.x, p.y - bh, bh * 0.30 + Math.sin(t * 3) * 3, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      if (bh > 52 && p.x > 150 && p.x < 900) {
-        ctx.save(); ctx.textAlign = 'center';
-        ctx.font = `800 ${Math.max(13, Math.min(20, bh * 0.12))}px Georgia, serif`;
-        ctx.fillStyle = 'rgba(52,40,24,0.94)';
-        const dist = km(Math.hypot(b.x - sled.x, b.y - sled.y));
-        ctx.fillText(`${b.name} · ${dist} km`, p.x, p.y + 24);
-        ctx.restore();
-      }
       // village tents at the tower foot
       if (bh > 70) {
         tent(ctx, p.x - bh * 0.34, p.y + 4, bh * 0.20, b.n * 71, hazeAt(p.ahead));
@@ -166,6 +165,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // 48 waystone shrines diminishing to flagged dots with distance
   SHRINES.forEach((sh, i) => {
     add(sh.x, sh.y, (p) => {
+      if (districtAt(sh.x, sh.y)) return;
       const s = Math.min(96, 30000 / p.ahead);
       if (s > 4) markerPost(ctx, p.x, p.y, s, 900 + i * 17, hazeAt(p.ahead));
     });
@@ -193,7 +193,8 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // tag on the near ones, hazed silhouettes on the horizon ones
   for (const v of VILLAGES) {
     add(v.x, v.y, (p) => {
-      const s = Math.min(62, 24000 / p.ahead);
+      if (districtAt(v.x, v.y)) return;
+      const s = Math.min(48, 19000 / p.ahead);
       if (s < 7) return;
       if (Math.abs(v.y - tideCenterY(v.x)) < TIDE_HALF + 30) return;
       const hz = hazeAt(p.ahead);
@@ -231,7 +232,8 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // 6 stilt tollhouses on the far tide bank, keeper hailing
   for (const th of TOLLHOUSES) {
     add(th.x, th.y, (p) => {
-      const s = Math.min(118, 40000 / p.ahead);
+      if (districtAt(th.x, th.y)) return;
+      const s = Math.min(86, 30000 / p.ahead);
       if (s < 12 || p.ahead < 150) return;
       drawTollhouse(ctx, p.x, p.y, s, th.x, hazeAt(p.ahead), t);
       if (s > 78 && p.x > 160 && p.x < 880) {
@@ -268,15 +270,16 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
       shape(ctx, [[p.x-s*0.08,p.y-s*0.74],[p.x+s*0.78,p.y-s*0.78],[p.x+s*0.78,p.y-s*0.58],[p.x-s*0.08,p.y-s*0.54]], ['#9db4c6', '#8299ad'], 37, 14, 0.04);
       ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#3d2c16';
       ctx.font = `900 ${Math.max(11, s * 0.105)}px Georgia, serif`;
-      ctx.fillText('PAN 4:10', p.x - s * 0.35, p.y - s * 0.86 + s * 0.04);
+      ctx.fillText('SUNKEN 4:10', p.x - s * 0.35, p.y - s * 0.86 + s * 0.04);
       ctx.fillText('RIDGE 7:45', p.x + s * 0.35, p.y - s * 0.66 + s * 0.04);
       ctx.fillStyle = '#eaf6f6';
-      ctx.fillText('TOLL 12', p.x - s * 0.35, p.y - s * 0.50 + s * 0.04);
+      ctx.fillText('RAMP +42 m', p.x - s * 0.35, p.y - s * 0.50 + s * 0.04);
       ctx.restore();
     });
   }
   ents.sort((a, b) => b.p.ahead - a.p.ahead);
   for (const e of ents) e.draw(e.p);
+  drawDistrictLabels(ctx, cam, w, beacons, state.phase);
 
   // storm wall over the west, in front of ranges, behind hero
   drawStormWall(ctx, w, h, cam.horizon, t, stormClose);
@@ -305,6 +308,9 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
       stroke(ctx, state.heroX - 190 + rnd() * 380, state.heroY + 4 + rnd() * 26,
         30 + rnd() * 70, (rnd() - 0.5) * 0.2, 3 + rnd() * 4, 'rgba(244,250,246,0.75)', rnd, 0.9);
   }
+  // foreground cliff face under the hero when climbing a ramp or
+  // standing on a plateau lip: the near plane that proves height
+  if (state.foreCliff) drawForeCliff(ctx, w, h, t, state.foreCliff);
   // hero sled large foreground
   if (!sled.stranded) {
     drawSled(ctx, state.heroX, state.heroY, heroScale, {

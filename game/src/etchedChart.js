@@ -2,7 +2,7 @@
 // etchedChart.js — the map: an etched-glass chart whose basin, beacon
 // and ridge geometry matches the world at a glance. Ink appears only
 // where sailed; the storm edge is drawn where last seen.
-import { WORLD, BASINS, RUINS, VILLAGES, SHRINES, POOLS, ROUTES, LANDMARKS, COUNTS, tideCenterY, TIDE_HALF, CAUSEWAY_X, TOLLHOUSES } from './data.js';
+import { WORLD, BASINS, RUINS, VILLAGES, SHRINES, POOLS, ROUTES, LANDMARKS, COUNTS, DISTRICTS, ROUTES_PER_DISTRICT, tideCenterY, TIDE_HALF, CAUSEWAY_X, TOLLHOUSES } from './data.js';
 import { stroke, blob, PAL } from './brushSprites.js';
 import { seeded } from './projection.js';
 
@@ -31,6 +31,38 @@ export function drawChart(ctx, state, w, h) {
     ctx.fillStyle = '#5d4a2c';
     ctx.font = '700 17px Georgia, serif'; ctx.textAlign = 'center';
     ctx.fillText(b.name.toUpperCase(), sx(b.x), sy(b.y) + (b.ry / WORLD.d) * ph - 8);
+  }
+  // beacon districts: raised plateaus inked green with their height,
+  // sunken basins grey-hatched at −12 m — the chart shows the height
+  // every relight has permanently added to the flat
+  for (const d of DISTRICTS) {
+    const b = beacons[d.n - 1];
+    const raised = b && b.lit;
+    const cx = sx(d.x), cy = sy(d.y);
+    const rx = (d.rx / WORLD.w) * pw, ry = (d.ry / WORLD.d) * ph;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = raised ? 'rgba(125,154,74,0.55)'
+      : (b && b.uplift > 0.04 ? 'rgba(168,163,84,0.50)' : 'rgba(110,102,88,0.45)');
+    ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+    if (!raised) {
+      ctx.strokeStyle = 'rgba(80,72,58,0.55)'; ctx.lineWidth = 1.6;
+      for (let i = -6; i <= 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cx + i * 18 - ry, cy + ry);
+        ctx.lineTo(cx + i * 18 + ry, cy - ry);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = raised ? 'rgba(70,96,40,0.95)' : 'rgba(90,80,64,0.9)';
+    ctx.lineWidth = raised ? 3 : 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = raised ? '#3f5a24' : '#5a5040';
+    ctx.font = '900 14.5px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(raised ? `+${d.heightM} m` : '−12 m', cx, cy + ry - 7);
   }
   // Glintwater tide band across the flat + plank causeway + tollhouses
   ctx.save();
@@ -153,6 +185,9 @@ export function drawChart(ctx, state, w, h) {
     'Red disc — Vessa lit it',
     'Hollow ring — still dark',
     'Crossed — storm took it',
+    'Green district — RAISED plateau',
+    'Hatched district — −12 m sunken',
+    `Raising reprices ${Math.min(...ROUTES_PER_DISTRICT)}–${Math.max(...ROUTES_PER_DISTRICT)} routes`,
     'Teal band — Glintwater tide',
     'Brown deck — causeway, 12 salt toll',
     'Brown band — ridge road',
@@ -167,5 +202,5 @@ export function drawChart(ctx, state, w, h) {
     '',
     'M — back to the flat',
   ];
-  lines.forEach((l, i) => ctx.fillText(l, lx, py + 62 + i * 27));
+  lines.forEach((l, i) => ctx.fillText(l, lx, py + 58 + i * 23.5));
 }
