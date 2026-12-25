@@ -38,7 +38,7 @@ function freshState() {
     ],
     fork: { x: 1120, y: 1210 }, found: new Set(), prevTerrain: 'pan',
     ferry: { x: 880, y: tideCenterY(880) },
-    heroX: 248, heroY: 618, heroScale: 148, stormClose: 0.22,
+    heroX: 238, heroY: 620, heroScale: 190, stormClose: 0.22,
     phase: 'dawn', tideLevel: 0.15, spray: false, foreCliff: null,
     glintBeacon: 6, forkNear: true, seed: 1,
   };
@@ -84,7 +84,8 @@ function applyShot(n) {
     state.glintBeacon = 6;
     state.phase = 'dawn'; state.tideLevel = 0.55; state.spray = false;
     state.foreCliff = 'climb';
-    state.heroX = 224; state.heroY = 556; state.heroScale = 138;
+    state.heroX = 228; state.heroY = 620; state.heroScale = 210;
+    state.trail = [{x:820,y:420},{x:930,y:640},{x:1010,y:880},{x:1080,y:1080},{x:1120,y:1240}];
   } else if (n === '2') {
     // CHART: six districts raised green with heights, three sunken
     // hatched at −12 m, repriced-route legend beside the plate
@@ -113,7 +114,8 @@ function applyShot(n) {
     state.storm.clock = 312; state.stormClose = 0.34;
     state.glintBeacon = 6;
     state.foreCliff = 'edge';
-    state.heroX = 246; state.heroY = 524; state.heroScale = 136;
+    state.heroX = 232; state.heroY = 612; state.heroScale = 196;
+    state.trail = [{x:860,y:980},{x:960,y:1220},{x:1060,y:1480},{x:1140,y:1760}];
   } else if (n === '4') {
     // END STATE: wall passed, grade over a flat permanently changed
     // — 7 districts raised hold the north road, Beacon 8 taken and
@@ -135,7 +137,8 @@ function applyShot(n) {
     state.storm.clock = 0; state.stormClose = 0.92;
     state.glintBeacon = 9;
     state.foreCliff = 'edge';
-    state.heroX = 222; state.heroY = 530; state.heroScale = 130;
+    state.heroX = 218; state.heroY = 606; state.heroScale = 182;
+    state.trail = [{x:940,y:820},{x:1040,y:1080},{x:1160,y:1330},{x:1240,y:1560}];
   }
 }
 
@@ -179,7 +182,7 @@ function step(dt) {
   state.foreCliff = active && input.crank ? 'climb'
     : terrain === 'uplift' && hereBeacon && hereBeacon.uplift >= 1 ? 'edge'
     : null;
-  state.heroY = state.foreCliff ? 548 : 618;
+  state.heroY = 620;
   stepRival(state.rival, state.beacons, dt);
   stepStorm(state.storm, state.beacons, dt);
   state.stormClose = Math.min(0.95, 0.14 + (state.storm.x / 2400) * 0.9);
@@ -193,7 +196,7 @@ function step(dt) {
   state.cam.x += ((state.sled.x + Math.sin(state.sled.heading) * la * 0.35) - state.cam.x) * Math.min(1, dt * 2.4);
   state.cam.y += ((state.sled.y + Math.cos(state.sled.heading) * la * 0.35) - state.cam.y) * Math.min(1, dt * 2.4);
   state.cam.heading += (state.sled.heading - state.cam.heading) * Math.min(1, dt * 2.2);
-  state.heroX = 248 + Math.sin(state.t * 1.3) * 4;
+  state.heroX = 238 + Math.sin(state.t * 1.3) * 4;
   // fork proximity for the priced ribbon
   state.forkNear = CROSSINGS.some((c) => Math.hypot(c.x - state.sled.x, c.y - state.sled.y) < 330)
     || Math.hypot(state.fork.x - state.sled.x, state.fork.y - state.sled.y) < 420;

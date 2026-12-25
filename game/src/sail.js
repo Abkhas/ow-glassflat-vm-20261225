@@ -61,8 +61,8 @@ export function drawSled(ctx, x, baseY, s, opts) {
   ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = '#5a4a30';
   ctx.beginPath(); ctx.ellipse(30 * u, 2 * u, 72 * u, 8 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   // runner spray behind, salt-white strokes
-  for (let i = 0; i < 22; i++) {
-    stroke(ctx, (-50 - rnd() * 40) * u, -rnd() * 13 * u, (9 + rnd() * 18) * u,
+  for (let i = 0; i < 40; i++) {
+    stroke(ctx, (-50 - rnd() * 62) * u, -rnd() * 13 * u, (9 + rnd() * 18) * u,
       Math.PI + (rnd() - 0.5) * 0.45, Math.max(1.3, 2.4 * u),
       i % 3 ? '#f7f0dc' : '#e3d3a8', rnd, 0.7);
   }
@@ -77,7 +77,7 @@ export function drawSled(ctx, x, baseY, s, opts) {
   }
   // hull: planked boat body silhouette, rim light on top edge
   shape(ctx, [[-56*u,-16*u],[-48*u,-34*u],[44*u,-36*u],[60*u,-24*u],[48*u,-10*u],[-40*u,-8*u]],
-    ['#8a653c', '#75522f', '#9a7444'], seed + 11, 44, 0);
+    ['#b0824e', '#96683a', '#c2945c'], seed + 11, 44, 0);
   ctx.save(); ctx.strokeStyle = '#f0d9a0'; ctx.lineWidth = Math.max(1.6, 2.6 * u);
   ctx.beginPath(); ctx.moveTo(-48 * u, -34 * u); ctx.lineTo(44 * u, -36 * u); ctx.stroke(); ctx.restore();
   // three-quarter deck: the hull top recedes to a far rail, so the
@@ -114,7 +114,7 @@ export function drawSled(ctx, x, baseY, s, opts) {
   ctx.save(); ctx.strokeStyle = '#5d4326'; ctx.lineWidth = Math.max(2.2, 4.6 * u); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(8 * u, -32 * u); ctx.lineTo(14 * u, -158 * u); ctx.stroke(); ctx.restore();
   // sail: bellied silhouette, cream, shaded foot, amber emblem
-  const belly = (0.5 + trim * 0.55) * 30 * u;
+  const belly = (0.55 + trim * 0.7) * 34 * u;
   const luff = Math.sin(t * 7) * 2.4 * u * (1.1 - trim);
   const sailPts = [];
   for (let i = 0; i <= 8; i++) {
@@ -143,8 +143,18 @@ export function drawSled(ctx, x, baseY, s, opts) {
   ctx.save(); ctx.strokeStyle = 'rgba(150,118,72,0.5)'; ctx.lineWidth = Math.max(1.2, 2 * u);
   ctx.beginPath(); ctx.moveTo(-2 * u, -150 * u);
   ctx.quadraticCurveTo(-12 * u, -96 * u, -8 * u, -44 * u); ctx.stroke(); ctx.restore();
-  blob(ctx, -20 * u, -106 * u, 13 * u, 13 * u, [PAL.amber, '#e89a34'], seed + 21, 16, 0);
-  blob(ctx, -20 * u, -106 * u, 6 * u, 6 * u, ['#8a3b2e'], seed + 23, 8, 0);
+  blob(ctx, -36 * u, -126 * u, 12 * u, 12 * u, [PAL.amber, '#e89a34'], seed + 21, 16, 0);
+  blob(ctx, -36 * u, -126 * u, 5.5 * u, 5.5 * u, ['#8a3b2e'], seed + 23, 8, 0);
+  // pennant streaming from the masthead, snapping in the apparent wind
+  const penTop = [], penBot = [];
+  for (let i = 0; i <= 10; i++) {
+    const v = i / 10;
+    const px2 = 14 * u - v * 74 * u;
+    const py2 = -158 * u + Math.sin(t * 9 - v * 8) * 6 * u * v + v * 10 * u;
+    penTop.push([px2, py2 - (5 - v * 4.2) * u]);
+    penBot.unshift([px2, py2 + (5 - v * 4.2) * u]);
+  }
+  shape(ctx, [...penTop, ...penBot], [PAL.scarf, '#c98a2c'], seed + 61, 20, 0);
   // boom + rope to runner's hands
   ctx.save(); ctx.strokeStyle = '#5d4326'; ctx.lineWidth = Math.max(2, 3.6 * u); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-64 * u, -40 * u); ctx.lineTo(12 * u, -42 * u); ctx.stroke();

@@ -91,6 +91,81 @@ function drawRanges(ctx, w, horizon, cam) {
   }
 }
 
+
+// Twin runner tracks + salt plume: the ground the sled has already
+// crossed, projected from the real trail so the world reads as
+// travelled, narrowing to the vanishing area behind the hero.
+function drawWake(ctx, state, w, h) {
+  const { cam, trail } = state;
+  if (trail && trail.length > 1) {
+    const pts = trail.map((p) => project(cam, p.x, p.y, w)).filter(Boolean);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const wa = Math.max(1, 13 * a.scale) * side, wb = Math.max(1, 13 * b.scale) * side;
+        ctx.strokeStyle = 'rgba(255,248,226,0.75)';
+        ctx.lineWidth = Math.max(1.2, 4.2 * a.scale);
+        ctx.beginPath(); ctx.moveTo(a.x + wa, a.y); ctx.lineTo(b.x + wb, b.y); ctx.stroke();
+        ctx.strokeStyle = 'rgba(96,66,34,0.55)';
+        ctx.lineWidth = Math.max(1, 2.2 * a.scale);
+        ctx.beginPath(); ctx.moveTo(a.x + wa * 1.35, a.y + 2); ctx.lineTo(b.x + wb * 1.35, b.y + 2); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+function drawPlume(ctx, state, w, h) {
+  // salt plume boiling off the runners, sweeping back past camera
+  const rnd = seeded(90909);
+  const hx = state.heroX, hy = state.heroY, hs = state.heroScale / 100;
+  for (let i = 0; i < 70; i++) {
+    const v = rnd();
+    const fx = hx - 40 * hs - v * 210, fy = hy - 4 - rnd() * rnd() * 66 * hs + v * 26;
+    stroke(ctx, fx, fy, (16 + rnd() * 46) * (1 - v * 0.4), Math.PI + (rnd() - 0.5) * 0.35,
+      Math.max(1.6, (2 + rnd() * 4) * hs), i % 3 ? 'rgba(247,240,220,0.85)' : 'rgba(227,211,168,0.8)', rnd, 0.9);
+  }
+  // speed streaks at frame edges: near ground rushing past
+  for (let i = 0; i < 26; i++) {
+    const left = i % 2 === 0;
+    const fx = left ? rnd() * 150 : w - rnd() * 150;
+    const fy = h - 24 - rnd() * 130;
+    stroke(ctx, fx, fy, 60 + rnd() * 130, Math.PI + (rnd() - 0.5) * 0.14,
+      2 + rnd() * 3.4, 'rgba(244,236,216,0.34)', rnd, 0.85);
+  }
+}
+
+// Foreground parallax: huge dark reed clumps + a leaning waypost at
+// the frame edges, cropped by the camera — the near plane that makes
+// the midground read as distance travelled at speed.
+function drawForeground(ctx, state, w, h, t) {
+  const rnd = seeded(31337);
+  for (const [bx, flip] of [[6, 1], [w - 4, -1]]) {
+    for (let i = 0; i < 34; i++) {
+      const x0 = bx + flip * rnd() * 92;
+      const hh = 90 + rnd() * 190;
+      const lean = flip * (0.22 + rnd() * 0.3) + Math.sin(t * 2 + i) * 0.02;
+      stroke(ctx, x0, h + 6, hh, -Math.PI / 2 + lean, 3.4 + rnd() * 5.2,
+        i % 3 ? 'rgba(52,64,38,0.92)' : 'rgba(74,84,44,0.9)', rnd, 0.96);
+      if (i % 4 === 0) // seed head
+        blob(ctx, x0 + Math.sin(lean) * hh, h + 6 - Math.cos(lean) * hh, 5, 13,
+          ['rgba(122,96,52,0.95)'], 600 + i, 8, lean);
+    }
+  }
+  // leaning waypost cropped at right edge, banner snapping west
+  const px = w - 58, py = h + 4;
+  ctx.save(); ctx.strokeStyle = 'rgba(61,44,24,0.97)'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 26, py - 252); ctx.stroke(); ctx.restore();
+  const bw = [];
+  for (let i = 0; i <= 8; i++) {
+    const v = i / 8;
+    bw.push([px - 26 - v * 118, py - 246 + Math.sin(t * 7 - v * 6) * 7 * v + v * 16]);
+  }
+  shape(ctx, [...bw, ...bw.slice().reverse().map(([x, y]) => [x, y + 30])],
+    ['#b8442e', '#9a3826'], 717, 26, 0);
+}
+
 export function renderWorld(ctx, state, w = 1024, h = 640) {
   const { cam, sled, beacons, storm, rival, wind, t, fork, heroScale, stormClose } = state;
   drawSky(ctx, w, cam.horizon, t, state.phase);
@@ -103,6 +178,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   drawDistricts(ctx, cam, w, t, beacons, state.phase);
   if (fork) drawFork(ctx, cam, fork, t);
   gustStreaks(ctx, w, cam.horizon, t, wind.strength);
+  drawWake(ctx, state, w, h);
 
   // collect world entities, painter-sort far to near
   const ents = [];
@@ -305,10 +381,12 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // foreground cliff face under the hero when climbing a ramp or
   // standing on a plateau lip: the near plane that proves height
   if (state.foreCliff) drawForeCliff(ctx, w, h, t, state.foreCliff);
+  drawForeground(ctx, state, w, h, t);
+  drawPlume(ctx, state, w, h);
   // hero sled large foreground
   if (!sled.stranded) {
     drawSled(ctx, state.heroX, state.heroY, heroScale, {
-      t, heel: sled.heel, trim: sled.trim, hull: sled.hull, seed: 7,
+      t, heel: sled.heel, trim: sled.trim, hull: sled.hull, seed: 7, speed: sled.speed,
     });
     if (state.spray) { // spray over the runners, in front, unmissable
       const rnd = seeded(70707);

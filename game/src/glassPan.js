@@ -198,35 +198,62 @@ function drawRidgeTrack(ctx, cam) {
   ctx.restore();
 }
 
-// The priced fork painted on the ground: bright crack-line across the
-// pan vs the darker ridge track curving away, signpost at the split.
+// The priced fork painted on the ground as three converging route
+// ribbons the eye can follow to the horizon: cyan ramp climbing to
+// the rising district, amber ford wading the sunken tide, pale
+// ridge track curving east — same colours as the HUD ribbon, so
+// the decision is read in-world first and priced second.
 export function drawFork(ctx, cam, fork, t) {
   const base = project(cam, fork.x, fork.y);
   if (!base) return null;
-  // pan route: bright crack line running north-west
-  ctx.save();
-  for (let i = 0; i < 26; i++) {
-    const v = i / 26;
-    const wx = fork.x - v * 420 + Math.sin(v * 9) * 26;
-    const wy = fork.y + v * 980;
-    const p = project(cam, wx, wy);
-    if (!p) continue;
-    const wdt = Math.max(1.3, 6.5 * p.scale);
-    stroke(ctx, p.x - wdt, p.y, wdt * 2, -0.35, Math.max(1.4, wdt * 0.5),
-      i % 2 ? 'rgba(255,246,218,0.95)' : 'rgba(240,214,150,0.9)', seeded(300 + i), 0.95);
+  const routes = [
+    { dx: 60, dy: 1150, bend: -60, fill: 'rgba(84,168,176,0.38)', edge: 'rgba(159,216,220,0.95)', chev: '#dff6f6' },
+    { dx: -560, dy: 900, bend: -260, fill: 'rgba(214,164,72,0.34)', edge: 'rgba(255,217,138,0.95)', chev: '#fff3d0' },
+    { dx: 820, dy: 1100, bend: 420, fill: 'rgba(110,140,170,0.34)', edge: 'rgba(188,210,228,0.95)', chev: '#e8f2fa' },
+  ];
+  for (const R of routes) {
+    const pts = [];
+    for (let i = 8; i <= 30; i++) {
+      const v = i / 30;
+      const wx = fork.x + R.dx * v + Math.sin(v * Math.PI) * R.bend;
+      const wy = fork.y + R.dy * v;
+      const pr = project(cam, wx, wy);
+      if (pr) pts.push({ ...pr, v });
+    }
+    if (pts.length < 3) continue;
+    // ribbon body, wide near, vanishing far
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      ctx.strokeStyle = R.fill;
+      ctx.lineWidth = Math.min(17, Math.max(2, 22 * a.scale));
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    // bright edges converging
+    for (const side of [-1, 1]) {
+      ctx.strokeStyle = R.edge;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const wa = Math.min(9, Math.max(1, 11 * a.scale)) * side, wb = Math.min(9, Math.max(1, 11 * b.scale)) * side;
+        ctx.lineWidth = Math.min(3, Math.max(1.2, 3.2 * a.scale));
+        ctx.beginPath(); ctx.moveTo(a.x + wa, a.y); ctx.lineTo(b.x + wb, b.y); ctx.stroke();
+      }
+    }
+    // chevrons marching north, shrinking with distance
+    ctx.strokeStyle = R.chev; ctx.lineCap = 'round';
+    for (let i = 2; i < pts.length - 1; i += 4) {
+      const a = pts[i], b = pts[i + 1];
+      const cw = Math.min(10, Math.max(2, 9 * a.scale)), cl = Math.min(8, Math.max(2, 7 * a.scale));
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      ctx.lineWidth = Math.min(2.6, Math.max(1.2, 3 * a.scale));
+      for (const side of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(a.x, a.y);
+        ctx.lineTo(a.x + Math.cos(ang + side * 2.5) * cw, a.y + Math.sin(ang + side * 2.5) * cl);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
-  // ridge route: dark track curving east
-  for (let i = 0; i < 26; i++) {
-    const v = i / 26;
-    const wx = fork.x + v * v * 780;
-    const wy = fork.y + v * 1050;
-    const p = project(cam, wx, wy);
-    if (!p) continue;
-    const wdt = Math.max(1.6, 11 * p.scale);
-    stroke(ctx, p.x - wdt, p.y, wdt * 2, 0.25, Math.max(1.6, wdt * 0.42),
-      i % 2 ? 'rgba(122,92,58,0.9)' : 'rgba(146,114,72,0.9)', seeded(400 + i), 0.92);
-  }
-  ctx.restore();
   return base;
 }
 

@@ -84,7 +84,7 @@ export function drawHud(ctx, state, w) {
   }
   // priced decision ribbon at the tide: three ways over, giant numbers
   if (forkNear) {
-    const bx = 332, by = 544, bw = 678, bh = 82;
+    const bx = 404, by = 548, bw = 606, bh = 80;
     ribbon(ctx, bx, by, bw, bh, 'rgba(38,44,54,0.93)');
     ctx.save(); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 3;
     ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6); ctx.restore();
@@ -96,9 +96,9 @@ export function drawHud(ctx, state, w) {
     ctx.textAlign = 'center';
     cols.forEach(([head, sub, col], i) => {
       const cxp = bx + bw * (0.175 + i * 0.325);
-      ctx.fillStyle = col; ctx.font = '900 25px Georgia, serif';
+      ctx.fillStyle = col; ctx.font = '900 24px Georgia, serif';
       ctx.fillText(head, cxp, by + 30);
-      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 18.5px Georgia, serif';
+      ctx.fillStyle = '#e6dcc2'; ctx.font = '700 17.5px Georgia, serif';
       ctx.fillText(sub, cxp, by + 62);
       if (i < 2) {
         ctx.fillStyle = '#f4ecd8'; ctx.font = '900 20px Georgia, serif';

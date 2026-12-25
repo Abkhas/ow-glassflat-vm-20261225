@@ -5,7 +5,7 @@
 // vanishing area where beacons stand at three depths.
 
 export function makeCamera() {
-  return { x: 1150, y: 1050, heading: 0, horizon: 205, focal: 620, eye: 26 };
+  return { x: 1150, y: 1050, heading: 0, horizon: 205, focal: 620, eye: 64 };
 }
 
 // Project a world point. heading 0 = north (+y deep). Returns screen

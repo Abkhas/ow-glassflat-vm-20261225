@@ -273,8 +273,8 @@ export function drawDistricts(ctx, cam, w, t, beacons, phase) {
 export function drawForeCliff(ctx, w, h, t, mode) {
   const rnd = seeded(mode === 'climb' ? 8181 : 8282);
   const topEdge = mode === 'climb'
-    ? [[-40, 470], [210, 428], [430, 452], [640, 500], [820, 548], [w + 40, 596]]
-    : [[-40, 512], [260, 478], [560, 496], [820, 540], [w + 40, 584]];
+    ? [[-40, 528], [210, 492], [430, 512], [640, 552], [820, 592], [w + 40, 628]]
+    : [[-40, 556], [260, 528], [560, 544], [820, 584], [w + 40, 620]];
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(topEdge[0][0], topEdge[0][1]);
