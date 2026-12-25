@@ -39,6 +39,7 @@ function freshState() {
     fork: { x: 1120, y: 1210 }, found: new Set(), prevTerrain: 'pan',
     ferry: { x: 880, y: tideCenterY(880) },
     heroX: 292, heroY: 618, heroScale: 196, stormClose: 0.22,
+    phase: 'dawn', tideLevel: 0.15, spray: false,
     glintBeacon: 6, forkNear: true, seed: 1,
   };
 }
@@ -69,16 +70,19 @@ function applyShot(n) {
   if (n === '1') {
     // cover: fork ahead, Beacon 6 dark on horizon, Vessa deep, storm west
     state.sled.x = 1120; state.sled.y = 1240; state.sled.hull = 62;
-    state.cam.x = 1160; state.cam.y = 1195; state.cam.heading = 0.02;
+    state.cam.x = 1140; state.cam.y = 1160; state.cam.heading = 0.02;
     state.heroX = 252; state.heroScale = 212;
     state.fork = { x: 980, y: 1200 }; state.forkNear = true;
     state.rival.x = 1460; state.rival.y = 1920;
     state.caravan = { x: 560, y: 1230 };
     state.ferry = { x: 1290, y: tideCenterY(1290) - 30 };
-    state.storm.clock = 390; state.stormClose = 0.20;
+    state.storm.clock = 390; state.stormClose = 0.30;
     state.glintBeacon = 6;
+    // DAWN CROSSING: hero mid-causeway, tide risen, spray flying
+    state.phase = 'dawn'; state.tideLevel = 0.85; state.spray = true;
+    state.heroX = 405; state.heroScale = 242;
   } else if (n === '2') {
-    state.chart = true; state.forkNear = false;
+    state.chart = true; state.forkNear = false; state.phase = 'day';
     state.sled.x = 1240; state.sled.y = 1420; state.sled.hull = 62;
     state.rival.x = 1450; state.rival.y = 1620;
     state.storm.x = 260; state.storm.clock = 390;
@@ -88,8 +92,9 @@ function applyShot(n) {
     ];
     RUINS[0].found = true; RUINS[3].found = true; RUINS[5].found = true;
   } else if (n === '3') {
-    // beacon relight: crank act at Beacon 6, column rising, tents, Vessa
-    state.beacons[5].lit = true; state.beacons[5].held = true;
+    // DUSK RELIGHT: crank at 85%, column rising against indigo sky
+    state.beacons[5].crank = 0.85;
+    state.phase = 'dusk'; state.tideLevel = 0.45; state.spray = false;
     state.sled.x = 1140; state.sled.y = 1760; state.sled.hull = 54;
     state.cam.x = 1100; state.cam.y = 1660; state.cam.heading = 0.05;
     state.fork = null; state.forkNear = false;
@@ -97,10 +102,16 @@ function applyShot(n) {
     state.caravan = { x: 740, y: 2020 };
     state.ferry = { x: 760, y: tideCenterY(760) };
     state.storm.clock = 312; state.stormClose = 0.34;
-    state.glintBeacon = 7;
+    state.glintBeacon = 6;
     state.heroX = 272; state.heroScale = 204;
   } else if (n === '4') {
-    // storm wall towering over the ridge road, hull cracked, dark beacon
+    // END STATE: wall passed, grade over the storm-darkened flat —
+    // 7 lit holds the north road, Beacon 8 taken, 9 still dark
+    state.beacons[5].lit = true; state.beacons[5].held = true;
+    state.beacons[6].lit = true; state.beacons[6].held = true;
+    state.beacons[7].darkened = true;
+    state.over = true; state.forkNear = false; state.phase = 'storm'; state.tideLevel = 1;
+    state.spray = false;
     state.sled.x = 1720; state.sled.y = 1200; state.sled.hull = 38;
     state.sled.heading = 0.1;
     state.cam.x = 1700; state.cam.y = 1160; state.cam.heading = 0.03;
@@ -108,9 +119,9 @@ function applyShot(n) {
     state.rival.x = 1980; state.rival.y = 2000;
     state.caravan = { x: 1980, y: 1820 };
     state.ferry = { x: 1490, y: tideCenterY(1490) - 30 };
-    state.storm.clock = 196; state.stormClose = 0.86;
-    state.glintBeacon = 8;
-    state.heroX = 300; state.heroScale = 226;
+    state.storm.clock = 0; state.stormClose = 0.92;
+    state.glintBeacon = 9;
+    state.heroX = 252; state.heroScale = 196;
   }
 }
 
@@ -142,6 +153,11 @@ function step(dt) {
   stepRival(state.rival, state.beacons, dt);
   stepStorm(state.storm, state.beacons, dt);
   state.stormClose = Math.min(0.95, 0.14 + (state.storm.x / 2400) * 0.9);
+  // the crossing ages: dawn -> day -> dusk -> storm, tide rising
+  const ck = state.storm.clock;
+  state.phase = ck > 330 ? 'dawn' : ck > 210 ? 'day' : ck > 90 ? 'dusk' : 'storm';
+  state.tideLevel = Math.min(1, Math.max(0.1, 1 - ck / 390));
+  state.spray = terrain === 'tide' || terrain === 'causeway';
   // camera follows with look-ahead toward heading
   const la = 190;
   state.cam.x += ((state.sled.x + Math.sin(state.sled.heading) * la * 0.35) - state.cam.x) * Math.min(1, dt * 2.4);
@@ -177,17 +193,28 @@ function step(dt) {
 }
 
 function drawGrade() {
-  ctx.fillStyle = 'rgba(28,34,42,0.92)'; ctx.fillRect(0, 0, W, H);
   const g = gradeRun(state.beacons);
+  // translucent panel over the storm-darkened world, not a blank screen
+  ctx.fillStyle = 'rgba(28,34,42,0.88)';
+  ctx.beginPath(); ctx.roundRect(486, 58, 514, 524, 14); ctx.fill();
+  ctx.save(); ctx.strokeStyle = '#ffb84d'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(489, 61, 508, 518, 12); ctx.stroke(); ctx.restore();
   ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8';
-  ctx.font = '900 46px Georgia, serif';
-  ctx.fillText(g.won ? 'THE NORTH ROAD HOLDS' : 'THE STORM TOOK THE FLAT', W / 2, 110);
-  ctx.font = '800 30px Georgia, serif'; ctx.fillStyle = '#ffb84d';
-  ctx.fillText(`${g.lit}/9 beacons lit when the wall passed`, W / 2, 158);
-  ctx.font = '20px Georgia, serif'; ctx.fillStyle = '#e6dcc2'; ctx.textAlign = 'left';
-  g.lines.forEach((l, i) => ctx.fillText(l, W / 2 - 230, 214 + i * 34));
-  ctx.textAlign = 'center'; ctx.font = '700 19px Georgia, serif';
-  ctx.fillText('R — sail a new crossing (new seed)', W / 2, 580);
+  ctx.font = '900 37px Georgia, serif';
+  ctx.fillText(g.won ? 'THE NORTH ROAD HOLDS' : 'THE STORM TOOK THE FLAT', 743, 116);
+  ctx.font = '900 54px Georgia, serif'; ctx.fillStyle = '#ffb84d';
+  ctx.fillText(`${g.lit}/9`, 660, 178);
+  ctx.font = '800 21px Georgia, serif'; ctx.fillStyle = '#e6dcc2'; ctx.textAlign = 'left';
+  ctx.fillText('beacons lit when', 730, 162);
+  ctx.fillText('the wall passed', 730, 188);
+  ctx.font = '700 19px Georgia, serif';
+  g.lines.forEach((l, i) => {
+    ctx.fillStyle = l.includes('LIT') ? '#ffd98a' : l.includes('TAKEN') ? '#ff8a6a' : '#9db4c6';
+    ctx.fillText(l, 540, 232 + i * 33);
+  });
+  ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8';
+  ctx.font = '700 19px Georgia, serif';
+  ctx.fillText('R — sail a new crossing (new seed)', 743, 552);
 }
 
 function draw() {
@@ -197,7 +224,7 @@ function draw() {
     return;
   }
   renderWorld(ctx, state, W, H);
-  drawHud(ctx, state, W);
+  if (!state.over) drawHud(ctx, state, W);
   if (state.paused) {
     ctx.fillStyle = 'rgba(28,34,42,0.55)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#f4ecd8'; ctx.font = '900 44px Georgia, serif'; ctx.textAlign = 'center';

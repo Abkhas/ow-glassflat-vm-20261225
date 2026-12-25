@@ -29,8 +29,14 @@ whole route graph. Read gusts before they hit (dust devils, flag
 lines, sail luff), and haul the lens crank at each dark beacon while
 its light column rises and the next dark beacon glints on the
 horizon, distance-tagged in kilometres. One storm crossing is about
-12 minutes; win by holding 7 or more of the 9 beacons lit when the
-wall passes. At 0% hull you are stranded and must walk to a beacon.
+12 minutes and ages as it runs — dawn crossing with the tide risen
+and spray off the runners, day on the pan, dusk relights under an
+indigo sky, then the storm-darkened grade: win by holding 7 or
+more of the 9 beacons lit when the wall passes, and the north road
+holds; fewer, and the storm took the flat. Lit beacons throw light
+columns, the next dark beacon glints, and the tide rises (surge
+foam, whitecaps, water washing over the causeway deck) as the
+storm clock falls. At 0% hull you are stranded and must walk to a beacon.
 
 ## Play
 
@@ -55,8 +61,8 @@ Chrome. No network, no build step, no library.
 - `game/src/stormWall.js` — the advancing storm curtain deadline
 - `game/src/rivalSled.js` — Vessa racing the beacon line
 - `game/src/etchedChart.js` — the map that matches the world
-- `game/src/renderWorld.js` — sky, ranges, horizon, scene composition
-- `game/src/hud.js` — slim bar, task ribbon, priced decision ribbon
+- `game/src/renderWorld.js` — dawn/day/dusk/storm phases, ranges, beacon columns, scene composition
+- `game/src/hud.js` — slim strip, bare counts, task pill, priced decision ribbon (~15% chrome)
 - `game/src/main.js` — state, input, game loop
 - `main.ts` — hands the game in (copies `game/` + `screenshots/`, writes the dossier)
 

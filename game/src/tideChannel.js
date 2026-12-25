@@ -28,7 +28,7 @@ const REEDS = (() => {
 // The water band itself: projected polygon between the two banks,
 // saturated teal against the amber pan, sun glitter, current streaks,
 // white foam where the tide laps the reed banks.
-export function drawTide(ctx, cam, w, t) {
+export function drawTide(ctx, cam, w, t, level = 0) {
   const near = [], far = [];
   for (let x = -200; x <= 2600; x += 90) {
     const cy = tideCenterY(x);
@@ -82,13 +82,35 @@ export function drawTide(ctx, cam, w, t) {
     }
     ctx.restore();
   }
-  drawCauseway(ctx, cam, w);
+  if (level > 0.05) { // rising tide: surge foam climbing both banks
+    const rnd = seeded(777001);
+    for (const bank of [near, far]) {
+      for (let i = 0; i < bank.length - 1; i++) {
+        const a = bank[i];
+        const surge = level * Math.min(46, 9000 / a.ahead);
+        ctx.save(); ctx.strokeStyle = 'rgba(244,250,246,0.9)';
+        ctx.lineWidth = Math.max(1.6, Math.min(6, 1400 / a.ahead));
+        ctx.beginPath();
+        ctx.moveTo(a.x - 26, a.y + (bank === near ? surge : -surge * 0.4));
+        ctx.lineTo(a.x + 26 + rnd() * 30, a.y + (bank === near ? surge : -surge * 0.4) + (rnd() - 0.5) * 5);
+        ctx.stroke(); ctx.restore();
+      }
+    }
+    // whitecaps across the channel, denser as the tide rises
+    const yT = Math.min(...far.map((p) => p.y)), yB = Math.max(...near.map((p) => p.y));
+    for (let i = 0; i < 220 * level; i++) {
+      const x = rnd() * w, y = yT + Math.pow(rnd(), 1.3) * (yB - yT);
+      stroke(ctx, x, y, 16 + rnd() * 40, (rnd() - 0.5) * 0.14,
+        2 + rnd() * 3, 'rgba(244,250,246,0.85)', rnd, 0.9);
+    }
+  }
+  drawCauseway(ctx, cam, w, level);
   drawReeds(ctx, cam, w, t);
 }
 
 // Plank causeway: a timber deck on posts crossing the tide at
 // CAUSEWAY_X to the tollhouse — the priced route drawn on the water.
-function drawCauseway(ctx, cam, w) {
+function drawCauseway(ctx, cam, w, level = 0) {
   const pts = [];
   for (let d = -TIDE_HALF - 46; d <= TIDE_HALF + 90; d += 30) {
     const y = tideCenterY(CAUSEWAY_X) + d;
@@ -121,6 +143,19 @@ function drawCauseway(ctx, cam, w) {
     ctx.beginPath(); ctx.moveTo(p.l.x, p.l.y - wid * 0.05); ctx.lineTo(p.l.x, p.l.y + 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(p.r.x, p.r.y - wid * 0.05); ctx.lineTo(p.r.x, p.r.y + 2); ctx.stroke();
     ctx.restore();
+  }
+  if (level > 0.4) { // risen tide washing over the deck planks
+    const rnd = seeded(31337);
+    for (const p of pts) {
+      const wid = Math.abs(p.r.x - p.l.x);
+      if (wid < 26 || rnd() > level) continue;
+      ctx.save(); ctx.strokeStyle = 'rgba(230,248,248,0.85)';
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, wid * 0.045);
+      ctx.beginPath();
+      ctx.moveTo(p.l.x - wid * 0.06, p.l.y + 2);
+      ctx.lineTo(p.l.x + wid * (0.3 + rnd() * 0.6), p.l.y - wid * 0.02);
+      ctx.stroke(); ctx.restore();
+    }
   }
   // toll gate arch at the south end: two posts + hanging salt sacks
   const gy = tideCenterY(CAUSEWAY_X) - TIDE_HALF - 8;

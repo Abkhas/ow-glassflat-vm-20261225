@@ -13,11 +13,15 @@ import { drawRivalAt } from './rivalSled.js';
 import { RUINS, VILLAGES, SHRINES, TOLLHOUSES, tideCenterY, TIDE_HALF, km } from './data.js';
 import { drawTide, drawTollhouse, drawFerry } from './tideChannel.js';
 
-function drawSky(ctx, w, horizon, t) {
-  const bands = [
-    ['#6f97b4', 0], ['#8fadc2', 0.34], ['#bcc0aa', 0.62],
-    ['#e3d3a4', 0.84], ['#f2dfae', 1],
-  ];
+const PHASES = {
+  dawn:  { bands: ['#7d86b8', '#c99a9e', '#e8b48c', '#f6cf96', '#fbe3ae'], sunY: 64, sun: '#fff0c8', tint: 'rgba(246,180,120,0.10)' },
+  day:   { bands: ['#6f97b4', '#8fadc2', '#bcc0aa', '#e3d3a4', '#f2dfae'], sunY: 96, sun: '#fff3d0', tint: 'rgba(0,0,0,0)' },
+  dusk:  { bands: ['#2e3560', '#5c4a72', '#9c5a5e', '#d97c4c', '#eda45e'], sunY: 30, sun: '#ff9a4d', tint: 'rgba(52,40,96,0.30)' },
+  storm: { bands: ['#4c5258', '#6a6558', '#8a7a58', '#a8895a', '#bfa06a'], sunY: 120, sun: '#e8d9b0', tint: 'rgba(60,52,36,0.22)' },
+};
+function drawSky(ctx, w, horizon, t, phase = 'day') {
+  const P = PHASES[phase] || PHASES.day;
+  const bands = P.bands.map((c, i) => [c, [0, 0.34, 0.62, 0.84, 1][i]]);
   for (let i = 0; i < bands.length - 1; i++) {
     const y0 = bands[i][1] * horizon, y1 = bands[i + 1][1] * horizon;
     ctx.fillStyle = bands[i][0];
@@ -30,14 +34,14 @@ function drawSky(ctx, w, horizon, t) {
     }
   }
   // low sun west, long light
-  const sx = w * 0.80, sy = horizon - 96;
+  const sx = w * 0.80, sy = horizon - P.sunY;
   const g = ctx.createRadialGradient(sx, sy, 4, sx, sy, 190);
   g.addColorStop(0, 'rgba(255,232,180,0.98)');
   g.addColorStop(0.18, 'rgba(255,214,140,0.75)');
   g.addColorStop(1, 'rgba(255,214,140,0)');
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(sx, sy, 190, 0, Math.PI * 2); ctx.fill();
-  blob(ctx, sx, sy, 30, 30, ['#fff3d0', '#ffe3a0'], 55, 20, 0);
+  blob(ctx, sx, sy, 30, 30, [P.sun, '#ffe3a0'], 55, 20, 0);
   // high cloud strokes
   const rnd = seeded(300);
   for (let i = 0; i < 26; i++) {
@@ -88,11 +92,11 @@ function drawRanges(ctx, w, horizon, cam) {
 
 export function renderWorld(ctx, state, w = 1024, h = 640) {
   const { cam, sled, beacons, storm, rival, wind, t, fork, heroScale, stormClose } = state;
-  drawSky(ctx, w, cam.horizon, t);
+  drawSky(ctx, w, cam.horizon, t, state.phase);
   drawRanges(ctx, w, cam.horizon, cam);
   drawGround(ctx, cam, w, h);
   drawPools(ctx, cam, w, t);
-  drawTide(ctx, cam, w, t);
+  drawTide(ctx, cam, w, t, state.tideLevel || 0);
   if (fork) drawFork(ctx, cam, fork, t);
   gustStreaks(ctx, w, cam.horizon, t, wind.strength);
 
@@ -105,12 +109,33 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   for (const b of beacons) {
     add(b.x, b.y, (p) => {
       if (p.ahead < 120) return;
-      const bh = Math.min(226, 60000 / p.ahead, Math.max(32, p.y - 178));
+      const bh = Math.min(240, 60000 / p.ahead, Math.max(36, p.y - 138));
       if (bh < 7) return;
       beaconTower(ctx, p.x, p.y, bh, {
         lit: b.lit, dark: !b.lit, haze: hazeAt(p.ahead),
         seed: b.n * 131, glint: state.glintBeacon === b.n,
       });
+      if (b.lit && bh > 30) { // light column: held ground made visible
+        const g = ctx.createLinearGradient(0, p.y - bh * 2.6, 0, p.y - bh);
+        g.addColorStop(0, 'rgba(255,184,77,0)');
+        g.addColorStop(1, 'rgba(255,184,77,0.55)');
+        ctx.fillStyle = g;
+        ctx.fillRect(p.x - bh * 0.07, p.y - bh * 2.6, bh * 0.14, bh * 1.6);
+        blob(ctx, p.x, p.y - bh, bh * 0.16, bh * 0.16, ['#ffd98a', '#ffb84d'], b.n * 31, 16, 0);
+      }
+      if (!b.lit && b.crank > 0 && bh > 30) { // column rising as you crank
+        const g = ctx.createLinearGradient(0, p.y - bh * (1 + b.crank * 1.6), 0, p.y - bh);
+        g.addColorStop(0, 'rgba(255,184,77,0)');
+        g.addColorStop(1, 'rgba(255,184,77,0.75)');
+        ctx.fillStyle = g;
+        ctx.fillRect(p.x - bh * 0.09, p.y - bh * (1 + b.crank * 1.6), bh * 0.18, bh * b.crank * 1.6);
+        blob(ctx, p.x, p.y - bh, bh * 0.20, bh * 0.20, ['#ffd98a', '#ffb84d'], b.n * 37, 16, 0);
+      }
+      if (!b.lit && !b.crank && state.glintBeacon === b.n && bh > 30) { // dark target glints
+        ctx.save(); ctx.strokeStyle = 'rgba(244,236,216,0.9)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(p.x, p.y - bh, bh * 0.30 + Math.sin(t * 3) * 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
       if (bh > 52 && p.x > 150 && p.x < 900) {
         ctx.save(); ctx.textAlign = 'center';
         ctx.font = `800 ${Math.max(13, Math.min(20, bh * 0.12))}px Georgia, serif`;
@@ -255,6 +280,8 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
 
   // storm wall over the west, in front of ranges, behind hero
   drawStormWall(ctx, w, h, cam.horizon, t, stormClose);
+  { const P = PHASES[state.phase] || PHASES.day;
+    if (P.tint !== 'rgba(0,0,0,0)') { ctx.fillStyle = P.tint; ctx.fillRect(0, 0, w, h); } }
   gulls(ctx, w * 0.62, 118, 11, t, 424);
   // foreground cracked slabs framing the bottom corners: the near
   // plane, dark and large, so the midground reads as distance
@@ -266,11 +293,32 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
         i % 3 ? 'rgba(146,112,66,0.75)' : 'rgba(104,78,46,0.80)', rnd, 0.9);
     }
   }
+  if (state.spray) { // tide spray off the runners, mid-crossing
+    const rnd = seeded(60606);
+    for (let i = 0; i < 90; i++) {
+      const fx = state.heroX - 150 + rnd() * 300;
+      const fy = state.heroY - rnd() * rnd() * 92;
+      stroke(ctx, fx, fy, 12 + rnd() * 34, -0.5 + rnd() * 0.7,
+        2 + rnd() * 3.4, i % 3 ? 'rgba(230,248,248,0.85)' : 'rgba(159,216,220,0.8)', rnd, 0.9);
+    }
+    for (let i = 0; i < 26; i++) // foam wake trailing south
+      stroke(ctx, state.heroX - 190 + rnd() * 380, state.heroY + 4 + rnd() * 26,
+        30 + rnd() * 70, (rnd() - 0.5) * 0.2, 3 + rnd() * 4, 'rgba(244,250,246,0.75)', rnd, 0.9);
+  }
   // hero sled large foreground
   if (!sled.stranded) {
     drawSled(ctx, state.heroX, state.heroY, heroScale, {
       t, heel: sled.heel, trim: sled.trim, hull: sled.hull, seed: 7,
     });
+    if (state.spray) { // spray over the runners, in front, unmissable
+      const rnd = seeded(70707);
+      for (let i = 0; i < 70; i++) {
+        const fx = state.heroX - 170 + rnd() * 340;
+        const fy = state.heroY - 6 - rnd() * rnd() * 110;
+        stroke(ctx, fx, fy, 14 + rnd() * 38, -0.6 + rnd() * 0.9,
+          2.4 + rnd() * 3.6, i % 3 ? 'rgba(234,250,250,0.95)' : 'rgba(120,200,210,0.9)', rnd, 0.95);
+      }
+    }
   } else {
     // stranded: runner on foot beside the cracked sled
     drawSled(ctx, state.heroX - 90, state.heroY, heroScale * 0.82, {
