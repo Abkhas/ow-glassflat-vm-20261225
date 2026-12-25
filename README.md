@@ -18,11 +18,12 @@ the crank and the land sinks back. Vessa, the rival runner, races
 the same causeway ahead of you under a red sail — 120 m up the deck
 with her own clock to Lastlight — raising the same districts
 red-rimmed, and if Beacon 6 stays sunken the north road is lost.
-The crust your runners break stays broken: an opened channel of
-dark water splits the causeway deck behind your line of travel,
-salt slabs heaved up along both edges, and the road's lantern
-posts burn amber on the stretch you have opened — five lit, four
-still dark ahead — so held ground is read off the road itself.
+Where your runners broke the crust on earlier passes the flat has
+healed over it but never regrown: a pale scar strip hugs one edge
+of the causeway deck, its sealed seam still dark under the salt,
+and the road's lantern posts burn amber on the stretch you hold —
+five lit, four still dark ahead — so held ground and the permanent
+mark of travel are read off the road itself.
 
 The flat is 123 km² (9.6 x 12.8 km) holding 166 named landmarks —
 9 beacons, 18 priced crossings, 12 buried ruins, 36 salt villages,

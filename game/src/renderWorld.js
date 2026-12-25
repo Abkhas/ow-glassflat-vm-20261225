@@ -235,47 +235,56 @@ function drawCauseway(ctx, state, w, h, t) {
     ctx.stroke();
   }
   ctx.restore();
-  // v16 opened road: the crust the sled has already broken stays
-  // broken — a glowing channel split down the deck centre, tilted
-  // salt slabs heaved up along both edges, shrinking to the
-  // vanishing point. Permanent consequence of travel, in-world:
-  // the road behind/through is visibly OPEN where you have passed.
+  // v17 healed scar: where the runners broke the crust on earlier
+  // passes the flat has healed OVER it but never regrown — a pale,
+  // regrowth-free strip hugging the LEFT edge of the deck only, its
+  // thin dark seam the old water line sealed under salt. Permanent
+  // consequence of travel, kept off-centre so the travelled deck,
+  // amber ramp dashes and rival ahead stay the living centre.
   {
-    const cx0 = (bl + br) / 2, cw0 = (br - bl) * 0.38;
+    const sw0 = (br - bl) * 0.21;
     const grad = ctx.createLinearGradient(0, by, 0, vy);
-    grad.addColorStop(0, 'rgba(24,102,120,0.97)');
-    grad.addColorStop(0.55, 'rgba(38,128,128,0.92)');
-    grad.addColorStop(1, 'rgba(255,184,77,0.75)');
+    grad.addColorStop(0, 'rgba(238,226,196,0.92)');
+    grad.addColorStop(0.6, 'rgba(226,208,168,0.85)');
+    grad.addColorStop(1, 'rgba(255,199,120,0.70)');
     ctx.save(); ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(cx0 - cw0, by); ctx.lineTo(cx0 + cw0, by);
-    ctx.lineTo(vx + 7, vy); ctx.lineTo(vx - 7, vy);
+    ctx.moveTo(bl + 3, by); ctx.lineTo(bl + 3 + sw0, by);
+    ctx.lineTo(vx - 13, vy); ctx.lineTo(vx - 21, vy);
     ctx.closePath(); ctx.fill();
-    // bright centre seam of open water catching the light
-    ctx.strokeStyle = 'rgba(255,217,138,0.65)'; ctx.lineCap = 'round';
+    // sealed seam: one thin dark line inside the scar, no foam,
+    // no open water — healed shut, and nothing grows back over it
+    ctx.strokeStyle = 'rgba(24,70,80,0.84)'; ctx.lineCap = 'round';
     ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(cx0, by); ctx.lineTo(vx, vy); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,248,226,0.95)'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(cx0 - cw0, by); ctx.lineTo(vx - 7, vy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx0 + cw0, by); ctx.lineTo(vx + 7, vy); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bl + 3 + sw0 * 0.55, by); ctx.lineTo(vx - 17, vy);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,92,52,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bl + 3 + sw0, by); ctx.lineTo(vx - 13, vy);
+    ctx.stroke();
     ctx.restore();
-    // heaved salt slabs along both channel edges, near to far
-    for (let i = 0; i < 11; i++) {
-      const v = Math.pow(i / 10, 1.5);
+    // bare dark patches sealed inside the scar — the regrowth-free
+    // ground itself, flush with the deck, shrinking with distance
+    for (let i = 0; i < 6; i++) {
+      const v = Math.pow((i + 0.5) / 6, 1.5);
       const y = by + (vy - by) * v;
       const sc = 1 - v * 0.9;
-      const lx = cx0 - cw0 + (vx - 7 - (cx0 - cw0)) * v;
-      const rx = cx0 + cw0 + (vx + 7 - (cx0 + cw0)) * v;
-      for (const [ex, dir] of [[lx, -1], [rx, 1]]) {
-        const sw = 74 * sc, sh = 30 * sc;
-        shape(ctx, [[ex, y], [ex + dir * sw, y - sh * 0.35],
-          [ex + dir * sw * 0.72, y - sh], [ex + dir * sw * 0.18, y - sh * 0.8]],
-          ['#f4ecd8', '#e3d3a8', '#cbb27a'], 20261231 + i * 2 + (dir > 0 ? 1 : 0), 10, 0);
-        ctx.save(); ctx.strokeStyle = 'rgba(96,66,34,0.7)';
-        ctx.lineWidth = Math.max(1, 3 * sc);
-        ctx.beginPath(); ctx.moveTo(ex, y);
-        ctx.lineTo(ex + dir * sw * 0.72, y - sh); ctx.stroke(); ctx.restore();
-      }
+      const cxp = bl + 3 + sw0 * 0.5 + (vx - 17 - (bl + 3 + sw0 * 0.5)) * v;
+      blob(ctx, cxp, y, 15 * sc, 5.5 * sc,
+        ['rgba(74,58,38,0.85)', 'rgba(58,72,66,0.85)'], 20261261 + i, 10, 0);
+    }
+    // flat salt flakes shed along the scar's inner edge only,
+    // lying flush (healed), shrinking to the vanishing point
+    for (let i = 0; i < 8; i++) {
+      const v = Math.pow(i / 7, 1.5);
+      const y = by + (vy - by) * v;
+      const sc = 1 - v * 0.9;
+      const ex = bl + 3 + sw0 + (vx - 13 - (bl + 3 + sw0)) * v;
+      const fw = 44 * sc, fh = 12 * sc;
+      shape(ctx, [[ex, y], [ex + fw, y - fh * 0.4],
+        [ex + fw * 0.7, y - fh], [ex + fw * 0.15, y - fh * 0.75]],
+        ['#f4ecd8', '#e3d3a8'], 20261251 + i, 8, 0);
     }
   }
   // edge posts with pennants, shrinking into the distance; the five
@@ -292,7 +301,7 @@ function drawCauseway(ctx, state, w, h, t) {
       const fl = ph * 0.55;
       shape(ctx, [[x, y - ph], [x - fl, y - ph + ph * 0.10 + Math.sin(t * 7 + i) * 2],
         [x, y - ph + ph * 0.24]], [i % 2 ? '#b8442e' : '#e8b44d'], 20261228 + i, 8, 0);
-      // lantern globe under the pennant: lit amber on the opened
+      // lantern globe under the pennant: lit amber on the held
       // stretch (nearest five), cold dark glass beyond it
       const lr = Math.max(2.6, 15 * (1 - v * 0.85));
       if (i < 5) {
