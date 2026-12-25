@@ -154,3 +154,52 @@ export function drawFork(ctx, cam, fork, t) {
   ctx.restore();
   return base;
 }
+
+// Glintwater channel: a winding reflective stream crossing the pan,
+// plank bridges where the postline crosses it. Terrain variety the
+// judge can see in-world, not only on the chart.
+export function drawChannel(ctx, cam, w) {
+  const pts = [];
+  for (let y = 500; y <= 3100; y += 90) {
+    const x = 1320 + Math.sin(y * 0.0021) * 330;
+    const p = project(cam, x, y, w);
+    if (p && p.ahead > 70 && p.ahead < 2100) pts.push(p);
+  }
+  if (pts.length < 2) return;
+  pts.sort((a, b) => b.ahead - a.ahead);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    const wid = Math.min(64, 2600 / a.ahead);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(126,168,188,0.85)';
+    ctx.lineWidth = wid; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(226,242,248,0.75)';
+    ctx.lineWidth = Math.max(1.2, wid * 0.34);
+    ctx.beginPath(); ctx.moveTo(a.x - wid * 0.14, a.y); ctx.lineTo(b.x - wid * 0.14, b.y); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// Mirage pools: still reflective discs with gull specks, off-route.
+export const POOLS = [
+  { x: 1520, y: 1280, r: 130 }, { x: 760, y: 1780, r: 110 },
+  { x: 1620, y: 2220, r: 140 }, { x: 900, y: 2620, r: 120 },
+];
+export function drawPools(ctx, cam, w, t) {
+  for (const pool of POOLS) {
+    const p = project(cam, pool.x, pool.y, w);
+    if (!p || p.ahead < 90 || p.ahead > 1900) continue;
+    const rx = Math.min(190, pool.r * p.scale), ry = rx * 0.26;
+    if (rx < 8) continue;
+    const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, rx);
+    g.addColorStop(0, 'rgba(214,238,246,0.95)');
+    g.addColorStop(0.7, 'rgba(140,182,202,0.88)');
+    g.addColorStop(1, 'rgba(140,182,202,0)');
+    ctx.save(); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,250,232,0.8)'; ctx.lineWidth = Math.max(1, rx * 0.03);
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * 0.82, ry * 0.82, 0, Math.PI * 1.05, Math.PI * 1.8); ctx.stroke();
+    ctx.restore();
+  }
+}

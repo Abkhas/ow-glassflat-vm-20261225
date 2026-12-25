@@ -71,7 +71,7 @@ function applyShot(n) {
     state.cam.x = 1100; state.cam.y = 1050; state.cam.heading = 0;
     state.fork = { x: 1150, y: 1330 }; state.forkNear = true;
     state.rival.x = 1410; state.rival.y = 1640;
-    state.caravan = { x: 1470, y: 1700 };
+    state.caravan = { x: 1380, y: 1520 };
     state.storm.clock = 390; state.stormClose = 0.20;
     state.glintBeacon = 6;
   } else if (n === '2') {

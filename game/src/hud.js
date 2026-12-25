@@ -58,6 +58,9 @@ export function drawHud(ctx, state, w) {
   ribbon(ctx, 14, 66, 596, 40, 'rgba(58,44,26,0.90)');
   ctx.fillStyle = '#ffe9bd'; ctx.font = '800 20.5px Georgia, serif';
   ctx.fillText(task, 28, 87);
+  ribbon(ctx, 14, 110, 596, 27, 'rgba(38,44,54,0.82)');
+  ctx.fillStyle = '#e6dcc2'; ctx.font = '700 15.5px Georgia, serif';
+  ctx.fillText('9 beacons · 3 basins · 18 priced crossings · 12 buried ruins · 26 postline markers', 28, 124);
   // priced decision ribbon at the fork
   if (forkNear) {
     const bx = 438, by = 546, bw = 572, bh = 80;

@@ -5,7 +5,7 @@
 // in the foreground. Scene ~70% of frame; HUD stays slim.
 import { project, hazeAt, mixHex, seeded } from './projection.js';
 import { stroke, blob, shape, beaconTower, tent, cart, markerPost, ruinArch, gulls, PAL } from './brushSprites.js';
-import { drawGround, drawFork } from './glassPan.js';
+import { drawGround, drawFork, drawChannel, drawPools } from './glassPan.js';
 import { drawStormWall } from './stormWall.js';
 import { dustDevil, gustStreaks } from './wind.js';
 import { drawSled } from './sail.js';
@@ -90,6 +90,8 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   drawSky(ctx, w, cam.horizon, t);
   drawRanges(ctx, w, cam.horizon, cam);
   drawGround(ctx, cam, w, h);
+  drawChannel(ctx, cam, w);
+  drawPools(ctx, cam, w, t);
   if (fork) drawFork(ctx, cam, fork, t);
   gustStreaks(ctx, w, cam.horizon, t, wind.strength);
 
@@ -108,9 +110,9 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
         lit: b.lit, dark: !b.lit, haze: hazeAt(p.ahead),
         seed: b.n * 131, glint: state.glintBeacon === b.n,
       });
-      if (bh > 150 && p.x > 190 && p.x < 860) {
+      if (bh > 92 && p.x > 170 && p.x < 880) {
         ctx.save(); ctx.textAlign = 'center';
-        ctx.font = `800 ${Math.min(21, bh * 0.085)}px Georgia, serif`;
+        ctx.font = `800 ${Math.max(12.5, Math.min(21, bh * 0.11))}px Georgia, serif`;
         ctx.fillStyle = 'rgba(52,40,24,0.92)';
         ctx.fillText(b.name, p.x, p.y + 22);
         ctx.restore();
@@ -161,6 +163,17 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
       }
     }
   });
+  // beacon villages: tent clusters with flag lines at three crossings
+  for (const v of [{x:1390,y:1410},{x:820,y:1960},{x:1580,y:2380}]) {
+    add(v.x, v.y, (p) => {
+      const s = Math.min(96, 30000 / p.ahead);
+      if (s < 12) return;
+      tent(ctx, p.x - s * 0.7, p.y + 3, s * 0.8, v.x, hazeAt(p.ahead));
+      tent(ctx, p.x + s * 0.15, p.y + 5, s, v.x + 2, hazeAt(p.ahead));
+      tent(ctx, p.x + s * 0.95, p.y + 3, s * 0.7, v.x + 4, hazeAt(p.ahead));
+      markerPost(ctx, p.x - s * 0.1, p.y + 4, s * 1.15, v.x + 6, hazeAt(p.ahead));
+    });
+  }
   // dust devils announcing gusts
   for (const d of state.devils) {
     add(d.x, d.y, (p) => {
