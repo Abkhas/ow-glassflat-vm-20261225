@@ -69,11 +69,14 @@ export function drawHud(ctx, state, w, h = 640) {
 
   // --- right-middle priced fork panel: three ways over the tide ---
   if (forkNear) {
-    const bx = w - 356, by = 252, bw = 342, rh = 62;
+    // batch3: board ~20% narrower and dropped below the horizon so
+    // the skyline stays open; each row's downstream world effect is
+    // set in the same large type as its price, cost -> consequence
+    const bx = w - 288, by = 330, bw = 274, rh = 72;
     const rows = [
-      ['1', 'RAMP', '2:40', 'climb −12 salt · +42 m', '#e8b44d'],
-      ['2', 'FORD', '4:10', 'sunken −18% hull', '#4db6c4'],
-      ['3', 'RIDGE', '7:45', 'storm gains · hull safe', '#bcd2e4'],
+      ['1', 'RAMP', '2:40', '−12 SALT → MARKET OPENS', '#e8b44d'],
+      ['2', 'FORD', '4:10', '−18% HULL → ROAD DROWNS', '#4db6c4'],
+      ['3', 'RIDGE', '7:45', 'BEACONS LIT · HULL SAFE', '#bcd2e4'],
     ];
     rows.forEach(([num, name, time, cons, col], i) => {
       const y = by + i * (rh + 8);
@@ -85,18 +88,20 @@ export function drawHud(ctx, state, w, h = 640) {
       ctx.fillStyle = col;
       ctx.font = '900 30px Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText(num, bx + 38, y + rh / 2 + 1);
+      ctx.fillText(num, bx + 32, y + 26);
       ctx.textAlign = 'left';
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 25px Georgia, serif';
-      ctx.fillText(name, bx + 64, y + 22);
-      ctx.fillStyle = '#e6dcc2';
-      ctx.font = '800 18px Georgia, serif';
-      ctx.fillText(cons, bx + 64, y + 47);
+      ctx.fillText(name, bx + 56, y + 25);
+      ctx.fillStyle = col;
+      ctx.font = '900 19px Georgia, serif';
+      try { ctx.letterSpacing = '-0.6px'; } catch (e) { /* older canvas */ }
+      ctx.fillText(cons, bx + 16, y + 55);
+      try { ctx.letterSpacing = '0px'; } catch (e) { /* older canvas */ }
       ctx.textAlign = 'right';
       ctx.fillStyle = col;
-      ctx.font = '900 38px Georgia, serif';
-      ctx.fillText(time, bx + bw - 16, y + rh / 2 + 2);
+      ctx.font = '900 36px Georgia, serif';
+      ctx.fillText(time, bx + bw - 14, y + 26);
       ctx.textAlign = 'left';
     });
   } else if (state.sealing && cranking) {
@@ -165,13 +170,13 @@ export function drawHud(ctx, state, w, h = 640) {
     x += ctx.measureText(big).width + 7;
     ctx.font = '800 16px Georgia, serif'; ctx.fillStyle = '#c9d4dc';
     ctx.fillText(small, x, h - 20);
-    x += ctx.measureText(small).width + 26;
+    x += ctx.measureText(small).width + 36;
   };
   stat(`${lit}/9`, 'BEACONS · HOLD 7', PAL.amber);
   stat(fmtClock(storm.clock), 'STORM WALL', '#f0b26a');
   stat(`${Math.round(sled.hull)}%`, 'HULL', sled.hull < 30 ? '#ff8a6a' : '#ffffff');
   ctx.textAlign = 'right';
-  ctx.font = '800 19px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
+  ctx.font = '800 17px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
   ctx.fillText(
     `${COUNTS.landmarks} landmarks · ${COUNTS.tasks} tasks · ${COUNTS.routes} routes · ${WORLD_KM2} km²`,
     w - 18, h - 22);

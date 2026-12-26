@@ -16,12 +16,14 @@ import { drawDistricts, drawForeCliff, liftPx } from './uplift.js';
 import { drawSaltMarket } from './waymarks.js';
 import { drawRouteRibbons } from './routeRibbons.js';
 import { drawHorizonFog, drawLastlightSpire, drawWakeSightline, drawContactShadow } from './traversalDepth.js';
+import { drawRaisedProof, drawDrownedRoad, drawEastStormEdge, drawNightSealing } from './consequences.js';
 
 const PHASES = {
   dawn:  { bands: ['#7d86b8', '#c99a9e', '#e8b48c', '#f6cf96', '#fbe3ae'], sunY: 64, sun: '#fff0c8', tint: 'rgba(246,180,120,0.10)' },
   day:   { bands: ['#6f97b4', '#8fadc2', '#bcc0aa', '#e3d3a4', '#f2dfae'], sunY: 96, sun: '#fff3d0', tint: 'rgba(0,0,0,0)' },
   dusk:  { bands: ['#2e3560', '#5c4a72', '#9c5a5e', '#d97c4c', '#eda45e'], sunY: 30, sun: '#ff9a4d', tint: 'rgba(52,40,96,0.30)' },
   storm: { bands: ['#4c5258', '#6a6558', '#8a7a58', '#a8895a', '#bfa06a'], sunY: 120, sun: '#e8d9b0', tint: 'rgba(60,52,36,0.22)' },
+  night: { bands: ['#141a38', '#232a52', '#3a3560', '#5c4a66', '#7a5a5e'], sunY: 118, sun: '#e8ecf4', tint: 'rgba(18,22,52,0.34)' },
 };
 function drawSky(ctx, w, horizon, t, phase = 'day') {
   const P = PHASES[phase] || PHASES.day;
@@ -39,18 +41,25 @@ function drawSky(ctx, w, horizon, t, phase = 'day') {
   }
   // low sun west, long light
   const sx = w * 0.80, sy = horizon - P.sunY;
-  const g = ctx.createRadialGradient(sx, sy, 4, sx, sy, 190);
+  const glowR = phase === 'night' ? 74 : 190;
+  const g = ctx.createRadialGradient(sx, sy, 4, sx, sy, glowR);
   g.addColorStop(0, 'rgba(255,232,180,0.98)');
   g.addColorStop(0.18, 'rgba(255,214,140,0.75)');
   g.addColorStop(1, 'rgba(255,214,140,0)');
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(sx, sy, 190, 0, Math.PI * 2); ctx.fill();
-  blob(ctx, sx, sy, 30, 30, [P.sun, '#ffe3a0'], 55, 20, 0);
-  // high cloud strokes
+  ctx.beginPath(); ctx.arc(sx, sy, glowR, 0, Math.PI * 2); ctx.fill();
+  blob(ctx, sx, sy, phase === 'night' ? 21 : 30, phase === 'night' ? 21 : 30, [P.sun, '#ffe3a0'], 55, 20, 0);
+  if (phase === 'night') { // stars over the sealing shot
+    const srnd = seeded(777);
+    ctx.save(); ctx.fillStyle = 'rgba(240,244,252,0.9)';
+    for (let i = 0; i < 90; i++) ctx.fillRect(srnd() * w, srnd() * horizon * 0.72, 2, 2);
+    ctx.restore();
+  }
+  // high cloud strokes, kept above the horizon-pill baseline
   const rnd = seeded(300);
   for (let i = 0; i < 15; i++) {
     const cx = ((rnd() * 1300 + t * (4 + rnd() * 6)) % 1200) - 90;
-    const cy = 24 + rnd() * 110;
+    const cy = 20 + rnd() * 78;
     stroke(ctx, cx, cy, 70 + rnd() * 150, -0.03, 5 + rnd() * 7,
       i % 3 ? 'rgba(244,238,222,0.55)' : 'rgba(190,200,208,0.5)', rnd, 0.7);
   }
@@ -275,7 +284,7 @@ function drawHorizonStack(ctx, state, w, t) {
 // Her wake twin tracks run back down the deck toward the camera.
 function drawVessaAhead(ctx, state, w, h, t) {
   if (!state.forkNear) return;
-  const vx = w * 0.578, vy = h * 0.632, s = 94;
+  const vx = w * 0.578, vy = h * 0.632, s = 118; // batch3: rival ~25% larger, labelled below
   const rnd = seeded(20261229);
   // twin runner tracks from her sled back toward the hero
   ctx.save(); ctx.lineCap = 'round';
@@ -301,6 +310,15 @@ function drawVessaAhead(ctx, state, w, h, t) {
   stroke(ctx, px, vy - s * 0.55, s * 0.78, -Math.PI / 2, 3, '#5d4326', rnd, 1);
   shape(ctx, [[px, py], [px - 44, py + 7 + Math.sin(t * 8) * 2.5], [px, py + 17]],
     ['#b8442e', '#9a3826'], 20261230, 10, 0);
+  // solid name tag on the deck under her sled: who, and how far
+  ctx.save();
+  ctx.font = '900 20px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tag = 'VESSA · 120 m';
+  const tw = ctx.measureText(tag).width + 22;
+  ctx.fillStyle = 'rgba(110,36,24,0.92)';
+  ctx.beginPath(); ctx.roundRect(vx - tw / 2, vy + 16, tw, 32, 9); ctx.fill();
+  ctx.fillStyle = '#ffe9d8'; ctx.fillText(tag, vx, vy + 33);
+  ctx.restore();
 }
 
 // v21 in-world labels: three distance tags tied to visible places,
@@ -311,10 +329,13 @@ function drawHorizonLabels(ctx, state, w) {
   const hy = state.cam.horizon;
   // batch2: pills anchored to drawn landmarks by leader ticks —
   // Lastlight pill sits left of its spire on the vanishing axis
+  // batch3: all three pills on ONE baseline in a clear sky band,
+  // leader ticks down to the drawn landmarks; road->spire sightline
+  // itself carries no text
   const labels = [
-    ['Lastlight · 6.2 km', w * 0.392, hy - 70, w * 0.505, hy - 58],
-    ['Ridgeend · 4.9 km', w * 0.762, hy - 42, w * 0.680, hy - 96],
-    ['Glintwater toll · 2.0 km', w * 0.198, hy + 36, w * 0.248, hy + 62],
+    ['Glintwater · 2.0 km', w * 0.181, hy - 48, w * 0.248, hy + 62],
+    ['Lastlight · 6.2 km', w * 0.396, hy - 48, w * 0.505, hy - 58],
+    ['Ridgeend · 4.9 km', w * 0.752, hy - 48, w * 0.680, hy - 96],
   ];
   ctx.save();
   ctx.font = '900 20px Georgia, serif';
@@ -528,16 +549,19 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   for (const e of ents) e.draw(e.p);
   drawHorizonFog(ctx, state, w);
   drawLastlightSpire(ctx, state, w, t);
-  drawHorizonLabels(ctx, state, w);
+  drawDrownedRoad(ctx, state, w, h, t);
+  drawRaisedProof(ctx, state, w, h, t);
 
   // storm wall over the west, in front of ranges, behind hero
   drawStormWall(ctx, w, h, cam.horizon, t, stormClose);
+  drawEastStormEdge(ctx, state, w, h, t);
+  drawHorizonLabels(ctx, state, w); // pills over weather, one baseline
   { const P = PHASES[state.phase] || PHASES.day;
     if (P.tint !== 'rgba(0,0,0,0)') { ctx.fillStyle = P.tint; ctx.fillRect(0, 0, w, h); } }
   // v21: no waymark pills / weather boards — three clean in-world
   // distance labels only (drawHorizonLabels), the world stays open
   drawWakeSightline(ctx, state, w, h);
-  if (state.forkNear) drawContactShadow(ctx, w * 0.578, h * 0.632 + 8, 74, 0.34);
+  if (state.forkNear) drawContactShadow(ctx, w * 0.578, h * 0.632 + 8, 92, 0.34);
   drawVessaAhead(ctx, state, w, h, t);
   gulls(ctx, w * 0.62, 118, 11, t, 424);
   // foreground cracked slabs framing the bottom corners: the near
@@ -568,8 +592,14 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   drawRouteRibbons(ctx, state, 'markers');
   drawForeground(ctx, state, w, h, t);
   drawPlume(ctx, state, w, h);
-  // hero sled large foreground
-  if (!sled.stranded) {
+  // hero sled large foreground (parked, sail down, when on foot)
+  if (state.onFoot) {
+    drawContactShadow(ctx, state.heroX + 6, state.heroY + 6, 118, 0.5);
+    drawSled(ctx, state.heroX, state.heroY, 112, {
+      t, heel: 0.1, trim: 0.15, hull: sled.hull, seed: 7, speed: 0, noRunner: true,
+    });
+    drawNightSealing(ctx, state, w, h, t);
+  } else if (!sled.stranded) {
     drawContactShadow(ctx, state.heroX + 6, state.heroY + 6, heroScale * 1.05, 0.50);
     drawSled(ctx, state.heroX, state.heroY, heroScale, {
       t, heel: sled.heel, trim: sled.trim, hull: sled.hull, seed: 7, speed: sled.speed,

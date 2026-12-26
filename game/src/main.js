@@ -84,7 +84,7 @@ function applyShot(n) {
     state.glintBeacon = 6;
     state.phase = 'dawn'; state.tideLevel = 0.55; state.spray = false;
     state.foreCliff = 'climb';
-    state.heroX = 302; state.heroY = 622; state.heroScale = 162;
+    state.heroX = 288; state.heroY = 622; state.heroScale = 203; // batch3: hero+sail ~25% larger foreground
     state.trail = [{x:820,y:420},{x:930,y:640},{x:1010,y:880},{x:1080,y:1080},{x:1120,y:1240}];
   } else if (n === '2') {
     // CHART: six districts raised green with heights, three sunken
@@ -103,22 +103,23 @@ function applyShot(n) {
     ];
     RUINS[0].found = true; RUINS[3].found = true; RUINS[5].found = true;
   } else if (n === '3') {
-    // DUSK FORD CROSSING (v13, a second place, not the cover again):
-    // hero mid-Glintwater at dusk, spray off the runners, hull paying
-    // for the sunken ford while Beacon 6 stands cranked to 85% (+36 m)
+    // NIGHT SEALING ON FOOT (batch3 small-row variety: map -> night
+    // play -> end, no repeated daytime view): runner hauls the lens
+    // crank beside Beacon 6 at 85% (+36 m), seal-light pouring onto
+    // rising strata, storm wall advancing behind, sled parked
     state.beacons[5].crank = 0.85; state.beacons[5].uplift = 0.85;
-    state.phase = 'dusk'; state.tideLevel = 0.85; state.spray = true;
-    state.sealing = true;
+    state.phase = 'night'; state.tideLevel = 0.85; state.spray = false;
+    state.sealing = true; state.onFoot = true;
     state.sled.x = 1140; state.sled.y = 1760; state.sled.hull = 54;
     state.cam.x = 1180; state.cam.y = 1050; state.cam.heading = 0.03;
     state.fork = null; state.forkNear = false;
     state.rival.x = 1330; state.rival.y = 2120;
     state.caravan = { x: 740, y: 2020 };
     state.ferry = { x: 760, y: tideCenterY(760) };
-    state.storm.clock = 312; state.stormClose = 0.34;
+    state.storm.clock = 312; state.stormClose = 0.58;
     state.glintBeacon = 6;
     state.foreCliff = null;
-    state.heroX = 470; state.heroY = 612; state.heroScale = 162;
+    state.heroX = 318; state.heroY = 600; state.heroScale = 112; // parked sled, runner on foot at the crank
     state.trail = [{x:860,y:980},{x:960,y:1220},{x:1060,y:1480},{x:1140,y:1760}];
   } else if (n === '4') {
     // END STATE: wall passed, grade over a flat permanently changed

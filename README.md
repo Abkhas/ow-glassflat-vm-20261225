@@ -68,6 +68,7 @@ Chrome. No network, no build step, no library.
 - `game/src/beacons.js` — relighting raises the district, crank, grade
 - `game/src/uplift.js` — raised cliff plateaus, sunken basins, ramp switchbacks, height labels
 - `game/src/stormWall.js` — the advancing storm curtain deadline
+- `game/src/consequences.js` — route choices shown in-world: raised strata + lit market, drowned low road, lit ridge beacons, night on-foot sealing with seal-light pouring onto rising strata
 - `game/src/rivalSled.js` — Vessa racing the beacon line
 - `game/src/etchedChart.js` — the map that matches the world
 - `game/src/renderWorld.js` — dawn/day/dusk/storm phases, ranges, beacon columns, scene composition

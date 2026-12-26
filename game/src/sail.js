@@ -51,7 +51,7 @@ export function stepSled(sled, input, wind, terrain, dt) {
 // Draw the hero sled at screen (x, baseY), scale s (height ~ s px).
 // Silhouettes first so it reads at 192px, brush texture clipped inside.
 export function drawSled(ctx, x, baseY, s, opts) {
-  const { t = 0, heel = 0.06, trim = 0.7, hull = 62, sailColor = PAL.sail, seed = 7 } = opts;
+  const { t = 0, heel = 0.06, trim = 0.7, hull = 62, sailColor = PAL.sail, seed = 7, noRunner = false } = opts;
   const rnd = seeded(seed);
   ctx.save();
   ctx.translate(x, baseY);
@@ -161,6 +161,7 @@ export function drawSled(ctx, x, baseY, s, opts) {
   ctx.strokeStyle = 'rgba(70,50,28,0.95)'; ctx.lineWidth = Math.max(1.4, 2 * u);
   ctx.beginPath(); ctx.moveTo(-54 * u, -44 * u);
   ctx.quadraticCurveTo(-24 * u, -56 * u, 22 * u, -64 * u); ctx.stroke(); ctx.restore();
+  if (noRunner) { ctx.restore(); return; } // parked sled, runner on foot elsewhere
   // runner: back three-quarter, hauling rope, coat + scarf streaming
   const rx = 36 * u, ry = -34 * u;
   // legs braced on the hull

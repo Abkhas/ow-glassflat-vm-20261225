@@ -47,6 +47,19 @@ export function drawStormWall(ctx, w, h, horizon, t, closeness) {
     stroke(ctx, wallW * 0.55, y, len, -0.04 + (rnd() - 0.5) * 0.1,
       5 + v * 13, i % 3 ? 'rgba(196,152,84,0.5)' : 'rgba(226,196,140,0.5)', rnd, 0.65);
   }
+  // hard advancing edge: dark curtain rim + pale dust line, so the
+  // wall reads as a moving front eating the flat, not a vignette
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const edgePts = [];
+  for (let i = 0; i <= 10; i++) {
+    const v = i / 10;
+    edgePts.push([wallW * (0.86 + 0.20 * Math.sin(v * 8 + t * 0.6)), horizon - 176 + v * (h - horizon + 182)]);
+  }
+  ctx.strokeStyle = 'rgba(74,48,18,0.85)'; ctx.lineWidth = 13;
+  ctx.beginPath(); edgePts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,217,160,0.8)'; ctx.lineWidth = 3.2;
+  ctx.beginPath(); edgePts.forEach(([px, py], i) => (i ? ctx.lineTo(px + 7, py) : ctx.moveTo(px + 7, py))); ctx.stroke();
+  ctx.restore();
   // lightning-less dark core strokes for weight
   for (let i = 0; i < 30; i++) {
     const y = horizon - 120 + rnd() * 330;
