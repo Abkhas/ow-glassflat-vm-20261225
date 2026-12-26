@@ -91,6 +91,8 @@ function applyShot(n) {
     // hatched at −12 m, repriced-route legend beside the plate
     state.beacons[5].lit = true; state.beacons[5].held = true;
     state.beacons[5].crank = 1; state.beacons[5].uplift = 1;
+    state.beacons[6].lit = true; state.beacons[6].held = true;
+    state.beacons[6].crank = 1; state.beacons[6].uplift = 1;
     state.chart = true; state.forkNear = false; state.phase = 'day';
     state.sled.x = 1240; state.sled.y = 1420; state.sled.hull = 62;
     state.rival.x = 1450; state.rival.y = 1620;
@@ -106,6 +108,7 @@ function applyShot(n) {
     // for the sunken ford while Beacon 6 stands cranked to 85% (+36 m)
     state.beacons[5].crank = 0.85; state.beacons[5].uplift = 0.85;
     state.phase = 'dusk'; state.tideLevel = 0.85; state.spray = true;
+    state.sealing = true;
     state.sled.x = 1140; state.sled.y = 1760; state.sled.hull = 54;
     state.cam.x = 1180; state.cam.y = 1050; state.cam.heading = 0.03;
     state.fork = null; state.forkNear = false;
@@ -229,27 +232,29 @@ function step(dt) {
 function drawGrade() {
   const g = gradeRun(state.beacons);
   // translucent panel over the storm-darkened world, not a blank screen
-  ctx.fillStyle = 'rgba(28,34,42,0.88)';
-  ctx.beginPath(); ctx.roundRect(486, 58, 514, 524, 14); ctx.fill();
+  ctx.fillStyle = 'rgba(28,34,42,0.84)';
+  ctx.beginPath(); ctx.roundRect(524, 58, 476, 524, 14); ctx.fill();
   ctx.save(); ctx.strokeStyle = '#ffb84d'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.roundRect(489, 61, 508, 518, 12); ctx.stroke(); ctx.restore();
+  ctx.beginPath(); ctx.roundRect(527, 61, 470, 518, 12); ctx.stroke(); ctx.restore();
   ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8';
   ctx.font = '900 37px Georgia, serif';
-  ctx.fillText(g.won ? 'THE NORTH ROAD HOLDS' : 'THE STORM TOOK THE FLAT', 743, 116);
+  ctx.fillText(g.won ? 'THE NORTH ROAD HOLDS' : 'THE STORM TOOK THE FLAT', 762, 116);
   // v21 grade: giant verdict number, three summary lines, no list
   ctx.textAlign = 'center';
-  ctx.font = '900 96px Georgia, serif'; ctx.fillStyle = '#ffb84d';
-  ctx.fillText(`${g.lit}/9`, 743, 300);
+  ctx.font = '900 132px Georgia, serif'; ctx.fillStyle = '#ffb84d';
+  ctx.fillText(`${g.lit}/9`, 762, 288);
+  ctx.font = '900 40px Georgia, serif'; ctx.fillStyle = '#f4ecd8';
+  ctx.fillText(g.won ? 'S E A L E D' : 'U N S E A L E D', 762, 356);
   ctx.font = '800 24px Georgia, serif'; ctx.fillStyle = '#e6dcc2';
-  ctx.fillText('districts raised when the wall passed', 743, 356);
+  ctx.fillText('districts raised when the wall passed', 762, 398);
   ctx.font = '700 19px Georgia, serif'; ctx.fillStyle = '#c9d4dc';
   const taken = g.lines.filter((l) => l.includes('TAKEN')).length;
   const dark = g.lines.filter((l) => !l.includes('LIT') && !l.includes('TAKEN')).length;
-  ctx.fillText(`${g.lit} raised · ${taken} taken by Vessa · ${dark} sunken −12 m`, 743, 402);
-  ctx.fillText(g.won ? 'The north road holds. The flat keeps its new height.' : 'Fewer than 7 held — the storm took the flat.', 743, 440);
+  ctx.fillText(`${g.lit} raised · ${taken} taken by Vessa · ${dark} sunken −12 m`, 762, 440);
+  ctx.fillText('06:30 storm · RAMP 2:40 taken · 62% hull', 762, 478);
   ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8';
   ctx.font = '700 19px Georgia, serif';
-  ctx.fillText('R — sail a new crossing (new seed)', 743, 552);
+  ctx.fillText('R — sail a new crossing (new seed)', 762, 552);
 }
 
 function draw() {

@@ -109,11 +109,25 @@ export function drawChart(ctx, state, w, h) {
     stroke(ctx, px + rnd() * Math.max(10, stormPx - px), py + rnd() * ph,
       30 + rnd() * 60, (rnd() - 0.5) * 0.4, 6 + rnd() * 9, 'rgba(125,85,31,0.55)', rnd, 0.7);
   }
-  // inked trail where sailed
-  ctx.save(); ctx.strokeStyle = '#7a3b2e'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-  ctx.beginPath();
-  trail.forEach((p, i) => { if (i === 0) ctx.moveTo(sx(p.x), sy(p.y)); else ctx.lineTo(sx(p.x), sy(p.y)); });
-  ctx.stroke(); ctx.restore();
+  // inked trail where sailed: bold route, white casing under dark ink
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [col, wid] of [['rgba(244,236,216,0.9)', 11], ['#7a3b2e', 6.5]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = wid;
+    ctx.beginPath();
+    trail.forEach((p, i) => { if (i === 0) ctx.moveTo(sx(p.x), sy(p.y)); else ctx.lineTo(sx(p.x), sy(p.y)); });
+    ctx.stroke();
+  }
+  // dashed amber leg from the runner to the next dark beacon
+  const nextDark = beacons.find((b) => !b.lit && !b.darkened);
+  if (nextDark) {
+    ctx.strokeStyle = '#b97a1e'; ctx.lineWidth = 5; ctx.setLineDash([13, 9]);
+    ctx.beginPath();
+    ctx.moveTo(sx(sled.x), sy(sled.y)); ctx.lineTo(sx(nextDark.x), sy(nextDark.y));
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#b97a1e'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(sx(nextDark.x), sy(nextDark.y), 24, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
   // priced-route graph, faint ink under everything
   ctx.save(); ctx.strokeStyle = 'rgba(110,88,52,0.20)'; ctx.lineWidth = 1;
   for (const [i, j] of ROUTES) {
@@ -162,11 +176,14 @@ export function drawChart(ctx, state, w, h) {
     ctx.fillText(b.name.split('· ')[1] || '', bx + 17, by + 4);
   }
   // rival + player marks
-  blob(ctx, sx(rival.x), sy(rival.y), 8, 8, ['#c94f3d'], 7, 8, 0);
-  ctx.fillStyle = '#8a3b2e'; ctx.font = '700 14px Georgia, serif'; ctx.textAlign = 'left';
-  ctx.fillText('Vessa', sx(rival.x) + 11, sy(rival.y) + 4);
-  blob(ctx, sx(sled.x), sy(sled.y), 9, 9, ['#2e4a5e', '#f4ecd8'], 9, 10, 0);
-  ctx.fillStyle = '#24384a'; ctx.fillText('YOU', sx(sled.x) + 12, sy(sled.y) + 4);
+  blob(ctx, sx(rival.x), sy(rival.y), 13, 13, ['#c94f3d'], 7, 8, 0);
+  ctx.font = '900 18px Georgia, serif'; ctx.textAlign = 'left';
+  ctx.shadowColor = 'rgba(244,236,216,0.95)'; ctx.shadowBlur = 6;
+  ctx.fillStyle = '#8a3b2e';
+  ctx.fillText('VESSA', sx(rival.x) + 17, sy(rival.y) + 6);
+  blob(ctx, sx(sled.x), sy(sled.y), 14, 14, ['#2e4a5e', '#f4ecd8'], 9, 10, 0);
+  ctx.fillStyle = '#24384a'; ctx.fillText('YOU', sx(sled.x) + 19, sy(sled.y) + 6);
+  ctx.shadowBlur = 0;
   ctx.restore();
   // plate frame + title
   ctx.save(); ctx.strokeStyle = '#8a6c3c'; ctx.lineWidth = 5;
@@ -177,5 +194,5 @@ export function drawChart(ctx, state, w, h) {
   ctx.fillText(`${COUNTS.landmarks} landmarks · ${COUNTS.tasks} tasks · ${COUNTS.routes} priced routes`, px + 252, 34);
   // v21: no legend column — the chart reads itself; one caption line
   ctx.fillStyle = '#d9c9a4'; ctx.font = '800 19px Georgia, serif'; ctx.textAlign = 'left';
-  ctx.fillText('Green raised · hatched −12 m sunken · amber lit · hollow dark · M — back to the flat', px, py + ph + 34);
+  ctx.fillText('7 raised green · 2 sunken −12 m · bold route sailed · dashed to next dark · M — back', px, py + ph + 34);
 }

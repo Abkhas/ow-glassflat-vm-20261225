@@ -99,6 +99,52 @@ export function drawHud(ctx, state, w, h = 640) {
       ctx.fillText(time, bx + bw - 16, y + rh / 2 + 2);
       ctx.textAlign = 'left';
     });
+  } else if (state.sealing && cranking) {
+    // beacon-seal moment: HOLD E progress ring, top-centre, one block
+    const d = DISTRICTS[cranking.n - 1];
+    const pct = Math.round(cranking.crank * 100);
+    const bx = w / 2 - 286, by = 116, bw = 572, bh = 92;
+    panel(ctx, bx, by, bw, bh, 'rgba(24,32,44,0.92)');
+    ctx.save(); ctx.fillStyle = PAL.amber; ctx.fillRect(bx, by, 6, bh); ctx.restore();
+    const cx = bx + 58, cy = by + bh / 2;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(244,236,216,0.30)'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(cx, cy, 31, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = PAL.amber;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 31, -Math.PI / 2, -Math.PI / 2 + cranking.crank * Math.PI * 2);
+    ctx.stroke(); ctx.restore();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+    ctx.font = '900 21px Georgia, serif';
+    ctx.fillText(`${pct}%`, cx, cy + 1);
+    ctx.textAlign = 'left';
+    ctx.font = '900 28px Georgia, serif';
+    ctx.fillText(`HOLD E — SEAL ${d.name.replace(' District', '').toUpperCase()}`, bx + 108, by + 34);
+    ctx.fillStyle = '#ffd98a'; ctx.font = '800 19px Georgia, serif';
+    ctx.fillText(`+${Math.round(d.heightM * cranking.uplift)} m of +${d.heightM} m · district rising for good`, bx + 108, by + 66);
+  } else if (state.sealing && cranking) {
+    // beacon-seal moment: HOLD E progress ring, top-centre, one block
+    const d = DISTRICTS[cranking.n - 1];
+    const pct = Math.round(cranking.crank * 100);
+    const bx = w / 2 - 286, by = 116, bw = 572, bh = 92;
+    panel(ctx, bx, by, bw, bh, 'rgba(24,32,44,0.92)');
+    ctx.save(); ctx.fillStyle = PAL.amber; ctx.fillRect(bx, by, 6, bh); ctx.restore();
+    const cx = bx + 58, cy = by + bh / 2;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(244,236,216,0.30)'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(cx, cy, 31, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = PAL.amber;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 31, -Math.PI / 2, -Math.PI / 2 + cranking.crank * Math.PI * 2);
+    ctx.stroke(); ctx.restore();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+    ctx.font = '900 21px Georgia, serif';
+    ctx.fillText(`${pct}%`, cx, cy + 1);
+    ctx.textAlign = 'left';
+    ctx.font = '900 28px Georgia, serif';
+    ctx.fillText(`HOLD E — SEAL ${d.name.replace(' District', '').toUpperCase()}`, bx + 108, by + 34);
+    ctx.fillStyle = '#ffd98a'; ctx.font = '800 19px Georgia, serif';
+    ctx.fillText(`+${Math.round(d.heightM * cranking.uplift)} m of +${d.heightM} m · district rising for good`, bx + 108, by + 66);
   } else if (cranking) {
     const d = DISTRICTS[cranking.n - 1];
     const label = `CRANKING ${Math.round(cranking.crank * 100)}% · +${Math.round(d.heightM * cranking.uplift)} m · ${ROUTES_PER_DISTRICT[cranking.n - 1]} routes reprice`;

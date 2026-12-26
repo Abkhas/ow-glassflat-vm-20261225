@@ -14,6 +14,7 @@ import { RUINS, VILLAGES, SHRINES, TOLLHOUSES, tideCenterY, TIDE_HALF, km, distr
 import { drawTide, drawTollhouse, drawFerry } from './tideChannel.js';
 import { drawDistricts, drawForeCliff, liftPx } from './uplift.js';
 import { drawSaltMarket } from './waymarks.js';
+import { drawRouteRibbons } from './routeRibbons.js';
 
 const PHASES = {
   dawn:  { bands: ['#7d86b8', '#c99a9e', '#e8b48c', '#f6cf96', '#fbe3ae'], sunY: 64, sun: '#fff0c8', tint: 'rgba(246,180,120,0.10)' },
@@ -178,20 +179,7 @@ function drawCauseway(ctx, state, w, h, t) {
   const vx = w * 0.505, vy = horizon + 26;
   const bl = w * 0.44, br = w * 0.665, by = h + 6;
   const rnd = seeded(20261226);
-  // route ribbons on the ground, under the causeway deck
-  const ribbon = (pts, col, wid) => {
-    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (let i = 0; i < pts.length - 1; i++) {
-      const v = i / (pts.length - 1);
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.55 - v * 0.3;
-      ctx.lineWidth = wid * (1 - v * 0.82);
-      ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]);
-      ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
-    }
-    ctx.restore();
-  };
-  ribbon([[w*0.36,h-30],[w*0.33,470],[w*0.30,392],[w*0.33,318],[w*0.40,262],[vx-14,vy+6]], '#2e8a9a', 26);
-  ribbon([[w*0.72,h-36],[w*0.78,462],[w*0.80,384],[w*0.74,312],[w*0.63,258],[vx+16,vy+6]], '#c9d4dc', 22);
+  // priced routes are painted by routeRibbons.js over the deck
   // causeway deck trapezoid
   shape(ctx, [[bl, by], [br, by], [vx + 22, vy], [vx - 22, vy]],
     ['#8a653c', '#75522f', '#96703f'], 20261227, 60, 0);
@@ -318,21 +306,22 @@ function drawVessaAhead(ctx, state, w, h, t) {
 // plain text with halo, no pills — Lastlight on the horizon axis,
 // Ridgeend east, Glintwater toll west. Everything else is scenery.
 function drawHorizonLabels(ctx, state, w) {
-  if (state.over) return;
+  if (state.over || state.sealing) return;
   const hy = state.cam.horizon;
   const labels = [
-    ['Lastlight · 6.2 km', w * 0.545, hy - 62, 'center'],
-    ['Ridgeend · 4.9 km', w * 0.755, hy - 40, 'center'],
-    ['Glintwater toll · 2.0 km', w * 0.225, hy + 58, 'center'],
+    ['Lastlight · 6.2 km', w * 0.438, hy - 62],
+    ['Ridgeend · 4.9 km', w * 0.762, hy - 42],
+    ['Glintwater toll · 2.0 km', w * 0.198, hy + 36],
   ];
   ctx.save();
-  ctx.font = '900 21px Georgia, serif';
-  ctx.textBaseline = 'middle';
-  for (const [text, x, y, align] of labels) {
-    ctx.textAlign = align;
-    ctx.shadowColor = 'rgba(244,236,216,0.95)'; ctx.shadowBlur = 7;
-    ctx.fillStyle = '#33414f';
-    ctx.fillText(text, x, y);
+  ctx.font = '900 20px Georgia, serif';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  for (const [text, x, y] of labels) {
+    const tw = ctx.measureText(text).width + 22;
+    ctx.fillStyle = 'rgba(24,32,44,0.62)';
+    ctx.beginPath(); ctx.roundRect(x - tw / 2, y - 15, tw, 30, 15); ctx.fill();
+    ctx.fillStyle = '#f4ecd8';
+    ctx.fillText(text, x, y + 1);
   }
   ctx.restore();
 }
@@ -349,6 +338,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // permanent height every relight adds to the flat
   drawDistricts(ctx, cam, w, t, beacons, state.phase);
   drawCauseway(ctx, state, w, h, t);
+  drawRouteRibbons(ctx, state);
   if (fork) drawFork(ctx, cam, fork, t);
   gustStreaks(ctx, w, cam.horizon, t, wind.strength);
   drawWake(ctx, state, w, h);
@@ -562,6 +552,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   // foreground cliff face under the hero when climbing a ramp or
   // standing on a plateau lip: the near plane that proves height
   if (state.foreCliff) drawForeCliff(ctx, w, h, t, state.foreCliff);
+  drawRouteRibbons(ctx, state, 'markers');
   drawForeground(ctx, state, w, h, t);
   drawPlume(ctx, state, w, h);
   // hero sled large foreground
