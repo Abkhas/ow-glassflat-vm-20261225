@@ -15,6 +15,7 @@ import { drawTide, drawTollhouse, drawFerry } from './tideChannel.js';
 import { drawDistricts, drawForeCliff, liftPx } from './uplift.js';
 import { drawSaltMarket } from './waymarks.js';
 import { drawRouteRibbons } from './routeRibbons.js';
+import { drawHorizonFog, drawLastlightSpire, drawWakeSightline, drawContactShadow } from './traversalDepth.js';
 
 const PHASES = {
   dawn:  { bands: ['#7d86b8', '#c99a9e', '#e8b48c', '#f6cf96', '#fbe3ae'], sunY: 64, sun: '#fff0c8', tint: 'rgba(246,180,120,0.10)' },
@@ -31,7 +32,7 @@ function drawSky(ctx, w, horizon, t, phase = 'day') {
     ctx.fillRect(0, y0, w, y1 - y0 + 2);
     // dithered brush banding at the seam
     const rnd = seeded(100 + i);
-    for (let j = 0; j < 60; j++) {
+    for (let j = 0; j < 34; j++) {
       stroke(ctx, rnd() * w, y1 - 4 + rnd() * 8, 40 + rnd() * 90, 0,
         3.4, bands[i + 1][0], rnd, 0.5);
     }
@@ -47,7 +48,7 @@ function drawSky(ctx, w, horizon, t, phase = 'day') {
   blob(ctx, sx, sy, 30, 30, [P.sun, '#ffe3a0'], 55, 20, 0);
   // high cloud strokes
   const rnd = seeded(300);
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 15; i++) {
     const cx = ((rnd() * 1300 + t * (4 + rnd() * 6)) % 1200) - 90;
     const cy = 24 + rnd() * 110;
     stroke(ctx, cx, cy, 70 + rnd() * 150, -0.03, 5 + rnd() * 7,
@@ -144,9 +145,9 @@ function drawPlume(ctx, state, w, h) {
 function drawForeground(ctx, state, w, h, t) {
   const rnd = seeded(31337);
   for (const [bx, flip] of [[6, 1], [w - 4, -1]]) {
-    for (let i = 0; i < 13; i++) {
-      const x0 = bx + flip * rnd() * 92;
-      const hh = 90 + rnd() * 190;
+    for (let i = 0; i < 7; i++) {
+      const x0 = bx + flip * rnd() * 70;
+      const hh = 70 + rnd() * 130;
       const lean = flip * (0.22 + rnd() * 0.3) + Math.sin(t * 2 + i) * 0.02;
       stroke(ctx, x0, h + 6, hh, -Math.PI / 2 + lean, 3.4 + rnd() * 5.2,
         i % 3 ? 'rgba(52,64,38,0.92)' : 'rgba(74,84,44,0.9)', rnd, 0.96);
@@ -162,7 +163,7 @@ function drawForeground(ctx, state, w, h, t) {
   const bw = [];
   for (let i = 0; i <= 8; i++) {
     const v = i / 8;
-    bw.push([px - 26 - v * 118, py - 246 + Math.sin(t * 7 - v * 6) * 7 * v + v * 16]);
+    bw.push([px - 26 - v * 82, py - 246 + Math.sin(t * 7 - v * 6) * 7 * v + v * 16]);
   }
   shape(ctx, [...bw, ...bw.slice().reverse().map(([x, y]) => [x, y + 30])],
     ['#b8442e', '#9a3826'], 717, 26, 0);
@@ -196,9 +197,9 @@ function drawCauseway(ctx, state, w, h, t) {
   // edge rails: two converging lines the eye rides to the horizon
   ctx.save(); ctx.lineCap = 'round';
   for (const [xb, xv] of [[bl, vx - 22], [br, vx + 22]]) {
-    ctx.strokeStyle = 'rgba(61,44,24,0.9)'; ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(61,44,24,0.92)'; ctx.lineWidth = 7;
     ctx.beginPath(); ctx.moveTo(xb, by); ctx.lineTo(xv, vy); ctx.stroke();
-    ctx.strokeStyle = 'rgba(240,217,160,0.55)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(240,217,160,0.7)'; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(xb + 4, by); ctx.lineTo(xv + 2, vy); ctx.stroke();
   }
   ctx.restore();
@@ -224,8 +225,8 @@ function drawCauseway(ctx, state, w, h, t) {
   }
   ctx.restore();
   // edge posts with pennants, shrinking into the distance
-  for (let i = 0; i < 7; i++) {
-    const v = Math.pow(i / 6, 1.45);
+  for (let i = 0; i < 5; i++) {
+    const v = Math.pow(i / 4, 1.45);
     const y = (h - 60) + (vy + 8 - (h - 60)) * v;
     const lx = bl - 14 + (vx - 34 - (bl - 14)) * v;
     const rx = br + 14 + (vx + 34 - (br + 14)) * v;
@@ -308,16 +309,23 @@ function drawVessaAhead(ctx, state, w, h, t) {
 function drawHorizonLabels(ctx, state, w) {
   if (state.over || state.sealing) return;
   const hy = state.cam.horizon;
+  // batch2: pills anchored to drawn landmarks by leader ticks —
+  // Lastlight pill sits left of its spire on the vanishing axis
   const labels = [
-    ['Lastlight · 6.2 km', w * 0.438, hy - 62],
-    ['Ridgeend · 4.9 km', w * 0.762, hy - 42],
-    ['Glintwater toll · 2.0 km', w * 0.198, hy + 36],
+    ['Lastlight · 6.2 km', w * 0.392, hy - 70, w * 0.505, hy - 58],
+    ['Ridgeend · 4.9 km', w * 0.762, hy - 42, w * 0.680, hy - 96],
+    ['Glintwater toll · 2.0 km', w * 0.198, hy + 36, w * 0.248, hy + 62],
   ];
   ctx.save();
   ctx.font = '900 20px Georgia, serif';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  for (const [text, x, y] of labels) {
+  for (const [text, x, y, ax, ay] of labels) {
     const tw = ctx.measureText(text).width + 22;
+    ctx.strokeStyle = 'rgba(244,236,216,0.75)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + Math.sign(ax - x) * tw / 2, y);
+    ctx.lineTo(ax, ay); ctx.stroke();
+    ctx.fillStyle = 'rgba(244,236,216,0.9)';
+    ctx.beginPath(); ctx.arc(ax, ay, 3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(24,32,44,0.62)';
     ctx.beginPath(); ctx.roundRect(x - tw / 2, y - 15, tw, 30, 15); ctx.fill();
     ctx.fillStyle = '#f4ecd8';
@@ -406,7 +414,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
     add(sh.x, sh.y, (p) => {
       if (districtAt(sh.x, sh.y)) return;
       const s = Math.min(96, 30000 / p.ahead);
-      if (s > 4) markerPost(ctx, p.x, p.y, s, 900 + i * 17, hazeAt(p.ahead));
+      if (s > 9) markerPost(ctx, p.x, p.y, s, 900 + i * 17, hazeAt(p.ahead));
     });
   });
   // three-cart caravan deep in frame, scale figures
@@ -434,20 +442,21 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
     add(v.x, v.y, (p) => {
       if (districtAt(v.x, v.y)) return;
       const s = Math.min(48, 19000 / p.ahead);
-      if (s < 7) return;
+      if (s < 13) return; // far tent noise melts into the fog band
+      if (p.x > 370 && p.x < 690 && s < 32) return; // central corridor stays clear
       if (Math.abs(v.y - tideCenterY(v.x)) < TIDE_HALF + 30) return;
       const hz = hazeAt(p.ahead);
       // grounding shadow
       ctx.save(); ctx.globalAlpha = 0.20 * (1 - hz); ctx.fillStyle = '#5a4a30';
       ctx.beginPath(); ctx.ellipse(p.x + s * 0.5, p.y + 4, s * 1.5, Math.max(2, s * 0.09), 0, 0, Math.PI * 2);
       ctx.fill(); ctx.restore();
-      for (let i = 0; i < v.tents; i++) {
+      for (let i = 0; i < Math.min(3, v.tents); i++) {
         tent(ctx, p.x + (i - (v.tents - 1) / 2) * s * 0.78, p.y + 3 + (i % 2) * 3,
           s * (0.72 + (i % 3) * 0.16), v.x + i * 7, hz);
       }
       markerPost(ctx, p.x - s * 0.2, p.y + 4, s * 1.25, v.x + 6, hz);
       // villagers at work: hauling salt sacks between the tents
-      if (s > 34) {
+      if (s > 44) {
         for (const [fx, coat] of [[-0.9, '#743126'], [1.05, '#31556e']]) {
           const wx = p.x + fx * s, wy = p.y + 5;
           const fh = s * 0.52;
@@ -512,11 +521,13 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   }
   // salt-market row on the north tide bank: stalls, prices, buyers
   add(1420, 1700, (p) => {
-    const s = Math.min(64, 26000 / p.ahead);
+    const s = Math.min(38, 26000 / p.ahead);
     if (s > 16) drawSaltMarket(ctx, p, s, t, 20261225);
   });
   ents.sort((a, b) => b.p.ahead - a.p.ahead);
   for (const e of ents) e.draw(e.p);
+  drawHorizonFog(ctx, state, w);
+  drawLastlightSpire(ctx, state, w, t);
   drawHorizonLabels(ctx, state, w);
 
   // storm wall over the west, in front of ranges, behind hero
@@ -525,13 +536,15 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
     if (P.tint !== 'rgba(0,0,0,0)') { ctx.fillStyle = P.tint; ctx.fillRect(0, 0, w, h); } }
   // v21: no waymark pills / weather boards — three clean in-world
   // distance labels only (drawHorizonLabels), the world stays open
+  drawWakeSightline(ctx, state, w, h);
+  if (state.forkNear) drawContactShadow(ctx, w * 0.578, h * 0.632 + 8, 74, 0.34);
   drawVessaAhead(ctx, state, w, h, t);
   gulls(ctx, w * 0.62, 118, 11, t, 424);
   // foreground cracked slabs framing the bottom corners: the near
   // plane, dark and large, so the midground reads as distance
   for (const [fx, fw, seed] of [[-40, 330, 501], [w - 250, 300, 503]]) {
     const rnd = seeded(seed);
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 13; i++) {
       stroke(ctx, fx + rnd() * fw, h - 8 - rnd() * 66, 60 + rnd() * 130,
         (rnd() - 0.5) * 0.16, 9 + rnd() * 13,
         i % 3 ? 'rgba(146,112,66,0.75)' : 'rgba(104,78,46,0.80)', rnd, 0.9);
@@ -557,6 +570,7 @@ export function renderWorld(ctx, state, w = 1024, h = 640) {
   drawPlume(ctx, state, w, h);
   // hero sled large foreground
   if (!sled.stranded) {
+    drawContactShadow(ctx, state.heroX + 6, state.heroY + 6, heroScale * 1.05, 0.50);
     drawSled(ctx, state.heroX, state.heroY, heroScale, {
       t, heel: sled.heel, trim: sled.trim, hull: sled.hull, seed: 7, speed: sled.speed,
     });

@@ -84,7 +84,7 @@ function applyShot(n) {
     state.glintBeacon = 6;
     state.phase = 'dawn'; state.tideLevel = 0.55; state.spray = false;
     state.foreCliff = 'climb';
-    state.heroX = 318; state.heroY = 622; state.heroScale = 172;
+    state.heroX = 302; state.heroY = 622; state.heroScale = 162;
     state.trail = [{x:820,y:420},{x:930,y:640},{x:1010,y:880},{x:1080,y:1080},{x:1120,y:1240}];
   } else if (n === '2') {
     // CHART: six districts raised green with heights, three sunken
@@ -237,7 +237,7 @@ function drawGrade() {
   ctx.save(); ctx.strokeStyle = '#ffb84d'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(527, 61, 470, 518, 12); ctx.stroke(); ctx.restore();
   ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8';
-  ctx.font = '900 37px Georgia, serif';
+  ctx.font = '900 32px Georgia, serif';
   ctx.fillText(g.won ? 'THE NORTH ROAD HOLDS' : 'THE STORM TOOK THE FLAT', 762, 116);
   // v21 grade: giant verdict number, three summary lines, no list
   ctx.textAlign = 'center';
